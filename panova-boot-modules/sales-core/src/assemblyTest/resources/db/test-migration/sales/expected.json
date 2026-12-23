@@ -1,0 +1,11 @@
+{
+  "module": "sales",
+  "order": 400,
+  "testScripts": ["V1.0.0_1__init_sales.sql", "V1.0.0_2__seed_sales.sql"],
+  "productionScripts": ["V1.0.0_1__init_sales_schema.sql", "V1.0.0_2__seed_sales_data.sql"],
+  "tables": ["sls_order"],
+  "codeRules": ["sales.order"],
+  "messageTemplates": [],
+  "dicts": ["sales_bill_type"],
+  "dictItems": [{"dictCode": "file_business_source", "value": "sales:order"}]
+}

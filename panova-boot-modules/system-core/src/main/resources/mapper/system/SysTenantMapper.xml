@@ -1,0 +1,115 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+    PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+    "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="cn.zclabs.panova.modules.system.infrastructure.persistence.mapper.SysTenantMapper">
+
+    <select id="selectCodeExists" resultType="boolean">
+        SELECT EXISTS (
+            SELECT 1 FROM sys_tenant WHERE code = #{code}
+            <if test="excludeId != null">AND id &lt;&gt; #{excludeId}</if>
+        )
+    </select>
+
+    <!-- 外层使用仓储通过 QueryConditions 构造的租户字段条件，套餐列仅用于展示 -->
+    <sql id="tenantWithPlan">
+        SELECT *
+        FROM (
+            SELECT t.*, p.name AS plan_name, p.grace_days AS grace_days, p.quotas::text AS plan_quotas
+            FROM sys_tenant t
+            LEFT JOIN sys_tenant_plan p ON p.id = t.plan_id AND p.deleted = 0
+            WHERE t.deleted = 0
+        ) tenant
+    </sql>
+
+    <select id="selectWithPlan" resultType="cn.zclabs.panova.modules.system.infrastructure.persistence.dataobject.SysTenantDO">
+        <include refid="tenantWithPlan"/>
+        ${ew.customSqlSegment}
+    </select>
+
+    <select id="selectPageWithPlan"
+        resultType="cn.zclabs.panova.modules.system.infrastructure.persistence.dataobject.SysTenantDO">
+        <include refid="tenantWithPlan"/>
+        ${ew.customSqlSegment}
+    </select>
+
+    <select id="selectExpiredActive"
+        resultType="cn.zclabs.panova.modules.system.infrastructure.persistence.dataobject.SysTenantDO">
+        SELECT t.*, p.name AS plan_name, p.grace_days AS grace_days, p.quotas::text AS plan_quotas
+        FROM sys_tenant t LEFT JOIN sys_tenant_plan p ON p.id = t.plan_id AND p.deleted = 0
+        WHERE t.deleted = 0 AND t.status = 1 AND t.expired_date + COALESCE(p.grace_days, 0) &lt; #{today}
+    </select>
+
+    <select id="selectUsableNames"
+        resultType="cn.zclabs.panova.modules.system.infrastructure.persistence.dataobject.SysTenantDO">
+        SELECT t.id, t.name FROM sys_tenant t
+        LEFT JOIN sys_tenant_plan p ON p.id = t.plan_id AND p.deleted = 0
+        WHERE t.deleted = 0 AND t.status = 1 AND (t.expired_date IS NULL
+            OR t.expired_date + COALESCE(p.grace_days, 0) &gt;= #{today})
+        AND t.id IN
+        <foreach collection="ids" item="id" open="(" separator="," close=")">#{id}</foreach>
+    </select>
+
+    <select id="selectUsableIds" resultType="long">
+        SELECT t.id FROM sys_tenant t LEFT JOIN sys_tenant_plan p ON p.id = t.plan_id AND p.deleted = 0
+        WHERE t.deleted = 0 AND t.status = 1
+          AND (t.expired_date IS NULL OR t.expired_date + COALESCE(p.grace_days, 0) &gt;= #{today})
+    </select>
+
+    <!-- 停用前重新计算宽限期，避免覆盖查出候选租户后发生的续期或套餐调整 -->
+    <update id="updateExpiredStatus">
+        UPDATE sys_tenant SET status = 0, version = version + 1, updated_at = NOW()
+        WHERE id = #{id} AND deleted = 0 AND status = 1
+          AND expired_date + COALESCE((SELECT p.grace_days FROM sys_tenant_plan p
+              WHERE p.id = sys_tenant.plan_id AND p.deleted = 0), 0) &lt; #{today}
+    </update>
+
+    <!-- 平台工作台租户状态汇总：按当前基准日期与临期窗口统计正常、临期及停用或过期数 -->
+    <select id="selectDashboardSummary"
+        resultType="cn.zclabs.panova.modules.system.domain.model.TenantDashboardSummary">
+        SELECT COUNT(*) AS total_tenants,
+               COALESCE(SUM(CASE
+                   WHEN t.status = 1
+                        AND (t.expired_date IS NULL OR t.expired_date + COALESCE(p.grace_days, 0) &gt;= #{today})
+                   THEN 1 ELSE 0 END), 0) AS active_tenants,
+               COALESCE(SUM(CASE
+                   WHEN t.status = 1
+                        AND t.expired_date IS NOT NULL
+                        AND t.expired_date &gt;= #{today}
+                        AND t.expired_date &lt;= #{expiringUntil}
+                   THEN 1 ELSE 0 END), 0) AS expiring_soon_tenants,
+               COALESCE(SUM(CASE
+                   WHEN t.status != 1
+                        OR (t.expired_date IS NOT NULL AND t.expired_date + COALESCE(p.grace_days, 0) &lt; #{today})
+                   THEN 1 ELSE 0 END), 0) AS disabled_or_expired_tenants
+        FROM sys_tenant t
+        LEFT JOIN sys_tenant_plan p ON p.id = t.plan_id AND p.deleted = 0
+        WHERE t.deleted = 0
+    </select>
+
+    <!-- 平台工作台近 30 天新增租户按日趋势（按传入时区归日） -->
+    <select id="selectDailyGrowth"
+        resultType="cn.zclabs.panova.modules.system.domain.model.TenantDailyGrowth">
+        SELECT CAST(created_at AT TIME ZONE #{zoneId} AS DATE) AS date,
+               COUNT(*) AS count
+        FROM sys_tenant
+        WHERE deleted = 0
+          AND created_at &gt;= #{since}
+        GROUP BY 1
+        ORDER BY date ASC
+    </select>
+
+    <!-- 平台工作台套餐租户分布统计 -->
+    <select id="selectPlanDistributions"
+        resultType="cn.zclabs.panova.modules.system.domain.model.TenantPlanDistribution">
+        SELECT t.plan_id AS plan_id,
+               p.name AS plan_name,
+               COUNT(*) AS tenant_count
+        FROM sys_tenant t
+        LEFT JOIN sys_tenant_plan p ON p.id = t.plan_id AND p.deleted = 0
+        WHERE t.deleted = 0
+        GROUP BY t.plan_id, p.name
+        ORDER BY tenant_count DESC, t.plan_id ASC
+    </select>
+
+</mapper>

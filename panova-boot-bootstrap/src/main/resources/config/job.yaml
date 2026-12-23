@@ -1,0 +1,29 @@
+# 无 GPL 任务执行器参数，均可用环境变量覆盖
+# 独立调度服务端（panova-job-server）通过 /internal/job-executor/{action} 与主应用双向通信
+panova:
+    job:
+        executor:
+            # 是否启用随主应用运行的任务执行器，默认关闭；联调或生产开启时需同步配置 admin-addresses 与 access-token
+            enabled: ${PANOVA_JOB_EXECUTOR_ENABLED:false}
+            # 独立调度端入口地址：panova-job-server 访问地址加 /job-admin，不带 /api
+            admin-addresses: ${PANOVA_JOB_ADMIN_ADDRESSES:http://localhost:8090/job-admin}
+            # 执行器通信令牌，启用执行器时不能为空，须与独立调度端该执行器分组令牌一致
+            access-token: ${PANOVA_JOB_ACCESS_TOKEN:}
+            # 执行器请求调度端的超时时间，单位为秒
+            timeout: ${PANOVA_JOB_EXECUTOR_TIMEOUT:3}
+            # 执行器应用标识；同一应用的多个实例用相同的值，调度端据此把它们归入同一执行器组
+            app-name: ${PANOVA_JOB_EXECUTOR_APPNAME:panova-boot-executor}
+            # 注册到调度端的完整执行器地址（不含末尾斜杠），必须能从调度端访问
+            address: ${PANOVA_JOB_EXECUTOR_ADDRESS:}
+            # 未设置 address 时，用这里的 IP 和 port 生成内网协议地址（/internal/job-executor）
+            ip: ${PANOVA_JOB_EXECUTOR_IP:}
+            # 执行器通信端口，0 表示直接复用主应用 Web 监听端口
+            port: ${PANOVA_JOB_EXECUTOR_PORT:0}
+            # 执行器保存任务运行日志的目录
+            log-path: ${PANOVA_JOB_LOG_PATH:./panova-data/logs/job}
+            # 执行器本地日志文件的保留天数
+            log-retention-days: ${PANOVA_JOB_LOG_RETENTION_DAYS:30}
+            # 扫描任务处理器时跳过的包前缀，用于排除框架类
+            excluded-package: ${PANOVA_JOB_EXCLUDED_PACKAGE:org.springframework.,spring.}
+            # 虚拟线程执行器最大并发任务数，限制同时运行的任务数，减少连接池耗尽或触发下游限流的风险
+            max-concurrency: ${PANOVA_JOB_EXECUTOR_MAX_CONCURRENCY:64}

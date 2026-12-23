@@ -1,0 +1,170 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="cn.zclabs.panova.modules.sales.infrastructure.persistence.mapper.SalesOrderMapper">
+    <!-- 列表、导出清单和计数共用筛选条件，租户和数据范围由拦截器追加 -->
+    <sql id="matchingOrders">
+        FROM sls_order so
+        WHERE so.deleted = 0
+        <if test="query.billNo != null and query.billNo.trim() != ''">
+            AND so.bill_no = #{query.billNo}
+        </if>
+        <if test="query.billType != null and query.billType.trim() != ''">
+            AND so.bill_type = #{query.billType}
+        </if>
+        <if test="query.orgId != null">
+            AND so.org_id = #{query.orgId}
+        </if>
+        <if test="query.deptId != null">
+            AND so.dept_id = #{query.deptId}
+        </if>
+        <if test="query.createdAt != null and query.createdAt.size() &gt; 0 and query.createdAt[0] != null">
+            AND so.created_at &gt;= #{query.createdAt[0]}
+        </if>
+        <if test="query.createdAt != null and query.createdAt.size() &gt; 1 and query.createdAt[1] != null">
+            AND so.created_at &lt; #{query.createdAt[1]}
+        </if>
+        <if test="query.updatedAt != null and query.updatedAt.size() &gt; 0 and query.updatedAt[0] != null">
+            AND so.updated_at &gt;= #{query.updatedAt[0]}
+        </if>
+        <if test="query.updatedAt != null and query.updatedAt.size() &gt; 1 and query.updatedAt[1] != null">
+            AND so.updated_at &lt; #{query.updatedAt[1]}
+        </if>
+        ${filterSql.where}
+        <if test="filterSql.orderBy != ''">
+            ORDER BY ${filterSql.orderBy}
+        </if>
+    </sql>
+
+    <select id="selectAdvancedPage"
+            resultType="cn.zclabs.panova.modules.sales.infrastructure.persistence.dataobject.SalesOrderDO">
+        SELECT so.id,
+               so.org_id,
+               so.dept_id,
+               so.bill_no,
+               so.bill_type,
+               so.amount,
+               so.remark,
+               so.status,
+               so.ext_fields,
+               so.tenant_id,
+               so.created_at,
+               so.created_by,
+               so.created_by_name,
+               so.updated_at,
+               so.updated_by,
+               so.updated_by_name,
+               so.version
+        <include refid="matchingOrders"/>
+    </select>
+
+    <select id="selectMatchingIds" resultType="long">
+        SELECT so.id
+        <include refid="matchingOrders"/>
+        LIMIT #{limit}
+    </select>
+
+    <select id="selectMatchingCount" resultType="long">
+        SELECT COUNT(*)
+        <include refid="matchingOrders"/>
+    </select>
+
+    <select id="selectPendingApprovals" resultType="cn.zclabs.panova.modules.sales.domain.model.SalesOrderApprovalCandidate">
+        <bind name="pending" value="@cn.zclabs.panova.modules.sales.api.enums.SalesOrderStatus@PENDING.name()"/>
+        SELECT id, tenant_id, version FROM sls_order
+        WHERE deleted = 0 AND status = #{pending}
+        <if test="afterId != null">AND id &gt; #{afterId}</if>
+        ORDER BY id LIMIT #{limit}
+    </select>
+
+    <!-- 工作台订单汇总：直接查询 sls_order，租户隔离与行级数据权限由 MyBatis 拦截器自动追加 -->
+    <select id="selectDashboardMetrics"
+        resultType="cn.zclabs.panova.modules.sales.domain.model.SalesOrderDashboardMetrics">
+        <bind name="draft" value="@cn.zclabs.panova.modules.sales.api.enums.SalesOrderStatus@DRAFT.name()"/>
+        <bind name="pending" value="@cn.zclabs.panova.modules.sales.api.enums.SalesOrderStatus@PENDING.name()"/>
+        <bind name="approved" value="@cn.zclabs.panova.modules.sales.api.enums.SalesOrderStatus@APPROVED.name()"/>
+        <bind name="rejected" value="@cn.zclabs.panova.modules.sales.api.enums.SalesOrderStatus@REJECTED.name()"/>
+        SELECT COUNT(*) AS total_count,
+               COALESCE(SUM(CASE WHEN status = #{draft} THEN 1 ELSE 0 END), 0) AS draft_count,
+               COALESCE(SUM(CASE WHEN status = #{pending} THEN 1 ELSE 0 END), 0) AS pending_count,
+               COALESCE(SUM(CASE WHEN status = #{approved} THEN 1 ELSE 0 END), 0) AS approved_count,
+               COALESCE(SUM(CASE WHEN status = #{rejected} THEN 1 ELSE 0 END), 0) AS rejected_count,
+               COALESCE(SUM(CASE WHEN created_at &gt;= #{monthStart} THEN 1 ELSE 0 END), 0) AS month_order_count,
+               COALESCE(SUM(CASE WHEN created_at &gt;= #{monthStart} THEN amount ELSE 0 END), 0) AS month_amount
+        FROM sls_order
+        WHERE deleted = 0
+    </select>
+
+    <!-- 工作台近 7 日下单趋势：按传入时区归日，直接查询 sls_order，租户隔离与行级数据权限由 MyBatis 拦截器自动追加 -->
+    <select id="selectDailyOrderTrend"
+        resultType="cn.zclabs.panova.modules.sales.domain.model.SalesOrderDailyTrend">
+        SELECT CAST(created_at AT TIME ZONE #{zoneId} AS DATE) AS date,
+               COUNT(*) AS order_count,
+               COALESCE(SUM(amount), 0) AS amount
+        FROM sls_order
+        WHERE deleted = 0
+          AND created_at &gt;= #{since}
+        GROUP BY 1
+        ORDER BY date ASC
+    </select>
+
+    <!-- 回收站恢复与清理前读取已逻辑删除（deleted = 1）的销售订单，租户隔离与写数据权限由 MyBatis 拦截器自动追加 -->
+    <select id="selectDeletedById"
+            resultType="cn.zclabs.panova.modules.sales.infrastructure.persistence.dataobject.SalesOrderDO">
+        SELECT id,
+               org_id,
+               dept_id,
+               bill_no,
+               bill_type,
+               amount,
+               remark,
+               status,
+               approval_submitted,
+               ext_fields,
+               tenant_id,
+               created_at,
+               created_by,
+               created_by_name,
+               updated_at,
+               updated_by,
+               updated_by_name,
+               version,
+               deleted
+        FROM sls_order
+        WHERE id = #{id} AND deleted = 1
+    </select>
+
+    <!-- 回收站恢复前复核单据号唯一性，仅检查同租户下未删除（deleted = 0）且主键不同的订单，租户条件由拦截器追加 -->
+    <select id="selectActiveCountByBillNo" resultType="long">
+        SELECT COUNT(*)
+        FROM sls_order
+        WHERE bill_no = #{billNo}
+          AND id &lt;&gt; #{excludeId}
+          AND deleted = 0
+    </select>
+
+    <!-- 回收站恢复已逻辑删除（deleted = 1）的订单：还原 deleted = 0 并递增 version，触发数据变更采集记为 INSERT，租户与 WRITE 数据范围由拦截器自动追加 -->
+    <update id="updateRestoreDeleted">
+        UPDATE sls_order
+        SET deleted = 0,
+            version = version + 1,
+            updated_at = #{updatedAt},
+            updated_by = #{updatedBy},
+            updated_by_name = #{updatedByName}
+        WHERE id = #{id} AND deleted = 1
+    </update>
+
+    <!-- 回收站彻底删除与到期清理：仅物理删除已逻辑删除（deleted = 1）的销售订单，租户与 WRITE 数据范围由拦截器自动追加 -->
+    <delete id="deletePurgedById">
+        DELETE FROM sls_order
+        WHERE id = #{id} AND deleted = 1
+    </delete>
+
+    <!-- 回收站中的订单恢复后仍会使用原键 -->
+    <select id="selectExistsExtFieldKey" resultType="int">
+        SELECT 1
+        FROM sls_order
+        WHERE tenant_id = #{tenantId}
+          AND jsonb_exists(ext_fields, #{fieldKey})
+        LIMIT 1
+    </select>
+</mapper>

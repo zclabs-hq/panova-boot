@@ -1,0 +1,8 @@
+${AnsiColor.BRIGHT_CYAN}  ____                                 ____              _
+ |  _ \ __ _ _ __   _____   ____ _    | __ )  ___   ___ | |_
+ | |_) / _` | '_ \ / _ \ \ / / _` |   |  _ \ / _ \ / _ \| __|
+ |  __/ (_| | | | | (_) \ V / (_| |   | |_) | (_) | (_) | |_
+ |_|   \__,_|_| |_|\___/ \_/ \__,_|   |____/ \___/ \___/ \__|${AnsiStyle.NORMAL}
+
+ ${AnsiStyle.BOLD}:: Spring Boot  ::${AnsiStyle.NORMAL} ${spring-boot.version}
+ ${AnsiStyle.BOLD}:: Java Version ::${AnsiStyle.NORMAL} ${java.version}

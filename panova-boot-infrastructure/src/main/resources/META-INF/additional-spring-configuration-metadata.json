@@ -1,0 +1,74 @@
+{
+  "groups": [
+    {
+      "name": "panova",
+      "description": "Panova 自定义配置，包含认证、安全、日志和链路追踪设置."
+    },
+    {
+      "name": "panova.auth",
+      "description": "认证流程配置."
+    },
+    {
+      "name": "panova.auth.token",
+      "description": "认证令牌配置，控制预认证令牌有效期."
+    },
+    {
+      "name": "panova.contract-enum",
+      "description": "前后端契约枚举配置."
+    },
+    {
+      "name": "panova.log",
+      "description": "日志采集范围和异步写入缓冲配置，分区和保留期在 panova.plugins.log-storage-postgres 下配置."
+    },
+    {
+      "name": "panova.log.buffer",
+      "description": "日志异步写入缓冲，队列满时落到 log-fallback.jsonl."
+    },
+    {
+      "name": "panova.log.capture",
+      "description": "接口与异常日志的采集范围和内容上限."
+    },
+    {
+      "name": "panova.log.capture.api",
+      "description": "接口日志正文大小、内容类型和请求响应头白名单，不限制业务响应本身."
+    },
+    {
+      "name": "panova.log.capture.exception",
+      "description": "异常日志类型与消息、堆栈大小上限."
+    },
+    {
+      "name": "panova.log.http",
+      "description": "不记录接口日志的路径前缀，用于健康检查、接口文档这类与业务无关的路径."
+    },
+    {
+      "name": "panova.mybatis.pagination",
+      "description": "MyBatis-Plus 分页上限与越界页处理策略."
+    },
+    {
+      "name": "panova.security",
+      "description": "应用安全配置."
+    },
+    {
+      "name": "panova.security.field-masking",
+      "description": "字段脱敏配置，指定允许查看未脱敏字段的角色."
+    },
+    {
+      "name": "panova.trace",
+      "description": "入站链路标识信任配置，只影响 trace_id 取值，不影响鉴权或租户隔离."
+    }
+  ],
+  "properties": [
+    {
+      "name": "panova.contract-enum.enabled",
+      "type": "java.lang.Boolean",
+      "description": "开放枚举契约接口 GET /sys/contract-enum，前端开发服务器据此生成 TS 枚举；只在本地开发环境打开.",
+      "defaultValue": false
+    },
+    {
+      "name": "panova.log.path",
+      "type": "java.lang.String",
+      "description": "应用运行日志与降级日志（log-fallback.jsonl）输出目录，由 logback-spring.xml 读取.",
+      "defaultValue": "./panova-data/logs"
+    }
+  ]
+}

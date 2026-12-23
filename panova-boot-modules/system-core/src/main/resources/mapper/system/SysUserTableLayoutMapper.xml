@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="cn.zclabs.panova.modules.system.infrastructure.persistence.mapper.SysUserTableLayoutMapper">
+
+    <sql id="scopeCondition">
+        user_id = #{userId}
+        <choose>
+            <when test="tenantId == null">AND tenant_id IS NULL</when>
+            <otherwise>AND tenant_id = #{tenantId}</otherwise>
+        </choose>
+        AND table_key = #{tableKey}
+        AND deleted = 0
+    </sql>
+
+    <!-- 保留 layout IS NULL 的已重置行，让初始化和后续修改能携带行版本号 -->
+    <select id="selectByScope"
+            resultType="cn.zclabs.panova.modules.system.infrastructure.persistence.dataobject.SysUserTableLayoutDO">
+        SELECT id,
+               user_id,
+               table_key,
+               layout,
+               tenant_id,
+               version
+        FROM sys_user_table_layout
+        WHERE <include refid="scopeCondition"/>
+        LIMIT 1
+    </select>
+
+    <!-- 仅用于首次建行，依赖 (user_id, tenant_id, table_key) NULLS NOT DISTINCT 部分唯一索引拦截并发插入 -->
+    <insert id="insertLayout">
+        INSERT INTO sys_user_table_layout (id, user_id, table_key, layout, tenant_id,
+                                           created_at, created_by, created_by_name,
+                                           updated_at, updated_by, updated_by_name, version)
+        VALUES (#{layout.id}, #{layout.userId}, #{layout.tableKey}, #{layout.layout}, #{layout.tenantId},
+                NOW(), #{layout.createdBy}, #{layout.createdByName},
+                NOW(), #{layout.updatedBy}, #{layout.updatedByName}, 0)
+    </insert>
+
+    <update id="updateLayoutByVersion">
+        UPDATE sys_user_table_layout
+        SET layout          = #{layout.layout},
+            updated_at      = NOW(),
+            updated_by      = #{layout.updatedBy},
+            updated_by_name = #{layout.updatedByName},
+            version         = version + 1
+        WHERE user_id = #{layout.userId}
+          <choose>
+              <when test="layout.tenantId == null">AND tenant_id IS NULL</when>
+              <otherwise>AND tenant_id = #{layout.tenantId}</otherwise>
+          </choose>
+          AND table_key = #{layout.tableKey}
+          AND version = #{expectedVersion}
+          AND deleted = 0
+    </update>
+
+    <update id="updateLayoutToNullByVersion">
+        UPDATE sys_user_table_layout
+        SET layout          = NULL,
+            updated_at      = NOW(),
+            updated_by      = #{layout.updatedBy},
+            updated_by_name = #{layout.updatedByName},
+            version         = version + 1
+        WHERE user_id = #{layout.userId}
+          <choose>
+              <when test="layout.tenantId == null">AND tenant_id IS NULL</when>
+              <otherwise>AND tenant_id = #{layout.tenantId}</otherwise>
+          </choose>
+          AND table_key = #{layout.tableKey}
+          AND version = #{expectedVersion}
+          AND deleted = 0
+    </update>
+</mapper>

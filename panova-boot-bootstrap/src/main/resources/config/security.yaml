@@ -1,0 +1,31 @@
+# 安全密钥和登录令牌
+# 人机验证的开关、难度和有效期不在这里配置，在系统设置 security.login_captcha_policy 中维护
+panova:
+    security:
+        # 加密数据库中存储凭据等密钥配置的主密钥，至少 32 个字符；丢失后要重新填写这些密钥
+        secret-key: ${PANOVA_SECRET_KEY:}
+        # 登录前安全校验参数的签名密钥，至少 32 个字符；未配置时每次启动随机生成，多实例部署必须配置相同的值
+        captcha-hmac-key: ${PANOVA_CAPTCHA_HMAC_KEY:}
+
+# Sa-Token 登录令牌，采用 JWT Simple 模式，会话状态仍保存在服务端
+sa-token:
+    # 不输出 Sa-Token 启动横幅
+    is-print: false
+    # 令牌所在的 HTTP 请求头
+    token-name: Authorization
+    # 令牌前缀，请求头格式为 Authorization: Bearer <token>
+    token-prefix: Bearer
+    # 令牌只从请求头读取，不读 Cookie，也不读 URL 参数和表单参数
+    is-read-cookie: false
+    is-read-header: true
+    is-read-body: false
+    # 令牌默认有效期，单位为秒，7200 即 2 小时；登录时可以单独指定
+    timeout: 7200
+    # 闲置超时，单位为秒；-1 表示不启用，不影响 timeout 的绝对有效期
+    active-timeout: -1
+    # 同一账号可以同时保持多个登录会话
+    is-concurrent: true
+    # 同一账号每次登录都签发新令牌，不复用已有令牌
+    is-share: false
+    # JWT 签名密钥；默认值只供本地开发，生产环境通过 SA_TOKEN_JWT_SECRET 提供
+    jwt-secret-key: ${SA_TOKEN_JWT_SECRET:panova-boot-dev-jwt-secret-key-change-me}

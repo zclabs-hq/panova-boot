@@ -1,0 +1,81 @@
+{
+  "groups": [
+    {
+      "name": "panova.plugins.log-storage-postgres.partition",
+      "description": "日志日分区和月分区的预创建数量."
+    },
+    {
+      "name": "panova.plugins.log-storage-postgres.tables",
+      "description": "五类日志的分区粒度与保留周期，keep-partitions 为 0 时不按分区删除."
+    },
+    {
+      "name": "panova.plugins.log-storage-postgres.tables.api",
+      "description": "接口日志分区，默认按天分区并保留最近 30 个自然日."
+    },
+    {
+      "name": "panova.plugins.log-storage-postgres.tables.data-change",
+      "description": "数据变更日志分区，默认按月分区并保留最近 24 个自然月."
+    },
+    {
+      "name": "panova.plugins.log-storage-postgres.tables.exception",
+      "description": "异常日志分区，默认按天分区并保留最近 30 个自然日."
+    },
+    {
+      "name": "panova.plugins.log-storage-postgres.tables.login",
+      "description": "登录日志分区，默认按月分区且不按分区删除."
+    },
+    {
+      "name": "panova.plugins.log-storage-postgres.tables.operation",
+      "description": "操作日志分区，默认按月分区且不按分区删除."
+    }
+  ],
+  "properties": [
+    {
+      "name": "panova.plugins.log-storage-postgres.enabled",
+      "type": "java.lang.Boolean",
+      "description": "启用 PostgreSQL 日志存储、Mapper、分区任务和启动检查。修改后重启生效，不控制数据库触发器.",
+      "sourceType": "cn.zclabs.panova.plugins.log.storage.postgres.PostgresLogStorageAutoConfiguration",
+      "defaultValue": false
+    },
+    {
+      "name": "panova.plugins.log-storage-postgres.tables.operation.partition",
+      "defaultValue": "MONTH"
+    },
+    {
+      "name": "panova.plugins.log-storage-postgres.tables.operation.keep-partitions",
+      "defaultValue": 0
+    },
+    {
+      "name": "panova.plugins.log-storage-postgres.tables.data-change.partition",
+      "defaultValue": "MONTH"
+    },
+    {
+      "name": "panova.plugins.log-storage-postgres.tables.data-change.keep-partitions",
+      "defaultValue": 24
+    },
+    {
+      "name": "panova.plugins.log-storage-postgres.tables.login.partition",
+      "defaultValue": "MONTH"
+    },
+    {
+      "name": "panova.plugins.log-storage-postgres.tables.login.keep-partitions",
+      "defaultValue": 0
+    },
+    {
+      "name": "panova.plugins.log-storage-postgres.tables.api.partition",
+      "defaultValue": "DAY"
+    },
+    {
+      "name": "panova.plugins.log-storage-postgres.tables.api.keep-partitions",
+      "defaultValue": 30
+    },
+    {
+      "name": "panova.plugins.log-storage-postgres.tables.exception.partition",
+      "defaultValue": "DAY"
+    },
+    {
+      "name": "panova.plugins.log-storage-postgres.tables.exception.keep-partitions",
+      "defaultValue": 30
+    }
+  ]
+}

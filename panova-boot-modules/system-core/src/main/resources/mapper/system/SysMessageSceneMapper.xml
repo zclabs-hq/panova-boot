@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+    PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+    "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="cn.zclabs.panova.modules.system.infrastructure.persistence.mapper.SysMessageSceneMapper">
+
+    <select id="selectChannelReferenceCount" resultType="long">
+        SELECT COUNT(1)
+        FROM sys_message_scene
+        WHERE deleted = 0 AND channels @&gt; jsonb_build_array(jsonb_build_object('channelCode', #{code}))
+    </select>
+
+    <select id="selectByTemplateCode"
+        resultType="cn.zclabs.panova.modules.system.infrastructure.persistence.dataobject.SysMessageSceneDO">
+        SELECT *
+        FROM sys_message_scene
+        WHERE deleted = 0 AND template_codes @&gt; jsonb_build_array(#{code}::text)
+    </select>
+
+</mapper>

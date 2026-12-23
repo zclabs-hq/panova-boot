@@ -1,0 +1,16 @@
+{
+    "properties": [
+        {
+            "name": "panova.plugins.message-channel-smtp.enabled",
+            "type": "java.lang.Boolean",
+            "description": "启用 SMTP 邮件驱动，邮件账号在渠道配置页面维护；修改此开关后重启生效",
+            "defaultValue": false
+        },
+        {
+            "name": "panova.plugins.message-channel-smtp.allowed-private-hosts",
+            "type": "java.util.List<java.lang.String>",
+            "description": "放行的非公网 SMTP 主机，可写主机名、单个 IP 或 CIDR 网段；默认只允许公网地址",
+            "defaultValue": []
+        }
+    ]
+}

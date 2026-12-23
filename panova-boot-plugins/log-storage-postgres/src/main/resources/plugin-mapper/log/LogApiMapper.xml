@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="cn.zclabs.panova.plugins.log.storage.postgres.persistence.mapper.LogApiMapper">
+    <!-- 各表先按日计数，再按日期合并，无需读取或排序日志明细 -->
+    <select id="selectPlatformActivityByDay" resultType="cn.zclabs.panova.plugins.log.storage.api.dto.LogDashboardDayDTO">
+        SELECT stat_date AS date, SUM(api_count) AS api_count, SUM(exception_count) AS exception_count,
+               SUM(login_count) AS login_count, SUM(login_failure_count) AS login_failure_count
+        FROM (
+            SELECT CAST(recorded_at AT TIME ZONE #{zoneId} AS DATE) AS stat_date, COUNT(*) AS api_count,
+                   0 AS exception_count, 0 AS login_count, 0 AS login_failure_count
+            FROM log_api
+            WHERE recorded_at &gt;= #{since} AND recorded_at &lt; #{until}
+            GROUP BY 1
+            UNION ALL
+            SELECT CAST(recorded_at AT TIME ZONE #{zoneId} AS DATE), 0, COUNT(*), 0, 0
+            FROM log_exception
+            WHERE recorded_at &gt;= #{since} AND recorded_at &lt; #{until}
+            GROUP BY 1
+            UNION ALL
+            SELECT CAST(recorded_at AT TIME ZONE #{zoneId} AS DATE), 0, 0, COUNT(*),
+                   COUNT(*) FILTER (WHERE result IN ('FAILURE', 'REJECTED'))
+            FROM log_login
+            WHERE recorded_at &gt;= #{loginSince} AND recorded_at &lt; #{until}
+              AND action = 'LOGIN'
+            GROUP BY 1
+        ) daily
+        GROUP BY stat_date
+        ORDER BY stat_date
+    </select>
+</mapper>

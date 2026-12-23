@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+    PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+    "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="cn.zclabs.panova.modules.system.infrastructure.persistence.mapper.SysRecycleBinMapper">
+
+    <!-- 按工作区和主键查询回收站记录，供恢复与彻底删除前校验状态和版本号 -->
+    <select id="selectByWorkspaceAndId"
+            resultType="cn.zclabs.panova.modules.system.infrastructure.persistence.dataobject.SysRecycleBinDO"
+            flushCache="true" useCache="false">
+        SELECT id,
+               workspace_type,
+               biz_type,
+               biz_id,
+               biz_no,
+               biz_title,
+               snapshot_summary,
+               org_id,
+               dept_id,
+               deleted_at,
+               deleted_by,
+               deleted_by_name,
+               expire_at,
+               status,
+               restored_at,
+               restored_by,
+               restored_by_name,
+               tenant_id,
+               created_at,
+               created_by,
+               created_by_name,
+               updated_at,
+               updated_by,
+               updated_by_name,
+               version
+        FROM sys_recycle_bin
+        WHERE id = #{id}
+        <choose>
+            <when test="tenantId != null">
+                AND tenant_id = #{tenantId}
+            </when>
+            <otherwise>
+                AND tenant_id IS NULL
+            </otherwise>
+        </choose>
+    </select>
+
+    <!-- 后台清理任务跨工作区扫描已到期的可恢复记录，按主键升序游标分批读取 -->
+    <select id="selectExpiredBatch"
+            resultType="cn.zclabs.panova.modules.system.infrastructure.persistence.dataobject.SysRecycleBinDO">
+        SELECT id, workspace_type, biz_type, biz_id, tenant_id
+        FROM sys_recycle_bin
+        WHERE status = #{status}
+          AND expire_at IS NOT NULL
+          AND expire_at &lt; #{now}
+          AND id &gt; #{afterId}
+        ORDER BY id ASC
+        LIMIT #{limit}
+    </select>
+
+</mapper>

@@ -1,0 +1,97 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="cn.zclabs.panova.modules.system.infrastructure.persistence.mapper.SysUserPositionMapper">
+    <!-- 查询用户与岗位的关系，同时返回岗位和部门名称，并明确排除已删除记录 -->
+    <select id="selectVOListByUserId" resultType="cn.zclabs.panova.modules.system.controller.vo.user.position.SysUserPositionVO">
+        SELECT sup.id,
+               sup.user_id,
+               sup.position_id,
+               sup.dept_id,
+               sup.primary_flag,
+               sp.name AS position_name,
+               sd.name AS dept_name
+        FROM sys_user_position sup
+                 LEFT JOIN sys_position sp ON sp.id = sup.position_id AND sp.deleted = 0
+                 LEFT JOIN sys_dept sd ON sd.id = sup.dept_id AND sd.deleted = 0
+        WHERE sup.user_id = #{userId}
+          AND sup.deleted = 0
+        <include refid="workspaceScope"/>
+    </select>
+
+    <!-- 登录摘要只保留启用且未删除的岗位，停用岗位或任职部门已停用时不计入岗位和主岗位 -->
+    <select id="selectSnapshotRowsByUserId" resultType="cn.zclabs.panova.modules.system.controller.vo.user.position.SysUserPositionVO">
+        SELECT sup.id,
+               sup.user_id,
+               sup.position_id,
+               sup.dept_id,
+               sup.primary_flag,
+               sp.name AS position_name,
+               sd.name AS dept_name
+        FROM sys_user_position sup
+                 INNER JOIN sys_position sp ON sp.id = sup.position_id
+                 LEFT JOIN sys_dept sd ON sd.id = sup.dept_id AND sd.deleted = 0
+        WHERE sup.user_id = #{userId}
+          AND sup.deleted = 0
+          AND sp.deleted = 0
+          AND sp.status = 1
+          AND (sd.id IS NULL OR sd.status = 1)
+        <include refid="workspaceScope"/>
+    </select>
+
+    <!-- 工作区范围：平台关系 tenant_id 为空，租户关系取指定租户；平台身份不追加统一租户条件，范围在此显式限定 -->
+    <sql id="workspaceScope">
+        <choose>
+            <when test="tenantId != null">AND sup.tenant_id = #{tenantId}</when>
+            <otherwise>AND sup.tenant_id IS NULL</otherwise>
+        </choose>
+    </sql>
+
+    <sql id="updateWorkspaceScope">
+        <choose>
+            <when test="tenantId != null">AND tenant_id = #{tenantId}</when>
+            <otherwise>AND tenant_id IS NULL</otherwise>
+        </choose>
+    </sql>
+
+    <!-- 用户上下文的岗位摘要，与登录摘要一样排除停用岗位和停用部门中的任职 -->
+    <select id="selectContextSummariesByUserId" resultType="cn.zclabs.panova.modules.system.controller.vo.user.SysUserContextVO$PositionSummary">
+        SELECT sp.id,
+               sp.name,
+               sp.code,
+               sup.dept_id,
+               sd.name AS dept_name,
+               sup.primary_flag
+        FROM sys_user_position sup
+                 INNER JOIN sys_position sp ON sp.id = sup.position_id AND sp.deleted = 0 AND sp.status = 1
+                 LEFT JOIN sys_dept sd ON sd.id = sup.dept_id AND sd.deleted = 0
+        WHERE sup.user_id = #{userId}
+          AND sup.deleted = 0
+          AND (sd.id IS NULL OR sd.status = 1)
+        <include refid="workspaceScope"/>
+        ORDER BY sup.id ASC
+    </select>
+
+    <!-- 切换主岗位第一步：仅取消同部门下其他原主岗位标记 -->
+    <update id="updateClearPrimaryFlagInDept">
+        UPDATE sys_user_position
+        SET primary_flag = 0
+        WHERE user_id = #{userId}
+          AND dept_id = #{deptId}
+          AND position_id &lt;&gt; #{positionId}
+          AND primary_flag = 1
+          AND deleted = 0
+        <include refid="updateWorkspaceScope"/>
+    </update>
+
+    <!-- 切换主岗位第二步：仅将原非主岗位目标行标记为主岗位 -->
+    <update id="updateSetPrimaryFlag">
+        UPDATE sys_user_position
+        SET primary_flag = 1
+        WHERE user_id = #{userId}
+          AND dept_id = #{deptId}
+          AND position_id = #{positionId}
+          AND primary_flag = 0
+          AND deleted = 0
+        <include refid="updateWorkspaceScope"/>
+    </update>
+</mapper>

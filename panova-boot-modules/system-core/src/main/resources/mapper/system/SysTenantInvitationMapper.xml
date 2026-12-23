@@ -1,0 +1,86 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="cn.zclabs.panova.modules.system.infrastructure.persistence.mapper.SysTenantInvitationMapper">
+    <sql id="invitationFrom">
+        FROM sys_tenant_invitation inv
+                 INNER JOIN sys_tenant t ON t.id = inv.tenant_id AND t.deleted = 0
+    </sql>
+
+    <sql id="myInvitationWhere">
+        WHERE inv.deleted = 0
+          AND inv.invitee_user_id = #{inviteeUserId}
+    </sql>
+
+    <sql id="displayStatus">
+        CASE WHEN inv.status = #{pendingStatus} AND inv.expire_at &lt;= #{now}
+             THEN #{expiredStatus} ELSE inv.status END
+    </sql>
+
+    <sql id="displayStatusFilter">
+        <if test="query != null and query.status != null">
+            AND <include refid="displayStatus"/> = #{query.status}
+        </if>
+    </sql>
+
+    <!-- 按应用服务校验过的租户 ID 查询发出的邀请，优先返回落盘的脱敏标识，历史空值回退为脱敏账号；不返回 inviteeUserId 与明文账号 -->
+    <select id="selectTenantInvitationPage" resultType="cn.zclabs.panova.modules.system.controller.vo.tenant.SysTenantInvitationVO">
+        SELECT inv.id               AS id,
+               inv.tenant_id        AS tenantId,
+               t.name               AS tenantName,
+               COALESCE(
+                   NULLIF(inv.invitee_identifier, ''),
+                   CASE
+                       WHEN CHAR_LENGTH(su.account) &lt;= 1 THEN '*'
+                       WHEN CHAR_LENGTH(su.account) = 2 THEN SUBSTRING(su.account, 1, 1) || '*'
+                       WHEN CHAR_LENGTH(su.account) &lt;= 4 THEN SUBSTRING(su.account, 1, 1) || '***'
+                           || SUBSTRING(su.account, CHAR_LENGTH(su.account), 1)
+                       ELSE SUBSTRING(su.account, 1, 2) || '***'
+                           || SUBSTRING(su.account, CHAR_LENGTH(su.account) - 1, 2)
+                   END
+               )                    AS inviteeAccount,
+               inv.inviter_user_id  AS inviterUserId,
+               inviter.real_name    AS inviterName,
+               <include refid="displayStatus"/> AS status,
+               inv.expire_at        AS expireAt,
+               inv.handled_at       AS handledAt,
+               inv.created_at       AS createdAt
+        <include refid="invitationFrom"/>
+                 INNER JOIN sys_user su ON su.id = inv.invitee_user_id AND su.deleted = 0
+                 LEFT JOIN sys_user inviter ON inviter.id = inv.inviter_user_id AND inviter.deleted = 0
+        WHERE inv.deleted = 0
+          AND inv.tenant_id = #{tenantId}
+        <if test="query != null and query.inviteeAccount != null and query.inviteeAccount.trim() != ''">
+            <bind name="accountLike" value="@cn.zclabs.panova.infrastructure.persistence.mybatis.sql.SqlLikeUtils@contains(query.inviteeAccount)"/>
+            AND inv.invitee_identifier LIKE #{accountLike} ESCAPE '\'
+        </if>
+        <include refid="displayStatusFilter"/>
+        ORDER BY inv.created_at DESC, inv.id DESC
+    </select>
+
+    <!-- 按被邀请人 ID 查询收到的邀请，关联租户名称和邀请人姓名，待处理邀请排在前面 -->
+    <select id="selectMyInvitationPage" resultType="cn.zclabs.panova.modules.system.controller.vo.tenant.SysTenantInvitationVO">
+        SELECT inv.id               AS id,
+               inv.tenant_id        AS tenantId,
+               t.name               AS tenantName,
+               inv.invitee_user_id  AS inviteeUserId,
+               inv.inviter_user_id  AS inviterUserId,
+               inviter.real_name    AS inviterName,
+               <include refid="displayStatus"/> AS status,
+               inv.expire_at        AS expireAt,
+               inv.handled_at       AS handledAt,
+               inv.created_at       AS createdAt
+        <include refid="invitationFrom"/>
+                 LEFT JOIN sys_user inviter ON inviter.id = inv.inviter_user_id AND inviter.deleted = 0
+        <include refid="myInvitationWhere"/>
+        <include refid="displayStatusFilter"/>
+        ORDER BY status ASC, inv.created_at DESC, inv.id DESC
+    </select>
+
+    <select id="selectPendingCountByInviteeUserId" resultType="long">
+        SELECT COUNT(*)
+        <include refid="invitationFrom"/>
+        <include refid="myInvitationWhere"/>
+          AND inv.status = #{pendingStatus}
+          AND inv.expire_at > #{now}
+    </select>
+</mapper>

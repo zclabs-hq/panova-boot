@@ -1,0 +1,107 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+    PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+    "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="cn.zclabs.panova.modules.system.infrastructure.persistence.mapper.SysAnnouncementMapper">
+
+    <select id="selectDuePublish"
+        resultType="cn.zclabs.panova.modules.system.infrastructure.persistence.dataobject.SysAnnouncementDO">
+        SELECT id, tenant_id FROM sys_announcement
+        WHERE status = 'SCHEDULED' AND publish_error IS NULL AND scheduled_at &lt;= NOW() AND deleted = 0
+        ORDER BY scheduled_at, id
+        LIMIT #{limit}
+    </select>
+
+    <update id="updateExpired">
+        UPDATE sys_announcement
+        SET status = 'EXPIRED', updated_at = NOW(), version = version + 1
+        WHERE status = 'PUBLISHED' AND expire_at IS NOT NULL AND expire_at &lt;= NOW() AND deleted = 0
+    </update>
+
+    <!-- 回收站恢复前读取已逻辑删除（deleted = 1）的公告行以核对状态，按工作区显式限定 tenant_id -->
+    <select id="selectDeletedById"
+            resultType="cn.zclabs.panova.modules.system.infrastructure.persistence.dataobject.SysAnnouncementDO">
+        SELECT id,
+               announcement_no,
+               title,
+               summary,
+               section_code,
+               urgency,
+               publish_dept_id,
+               publish_dept_name,
+               content,
+               attachment_file_ids,
+               receiver_scope,
+               lock_receiver_flag,
+               target_tenant_mode,
+               target_tenant_ids,
+               target_member_type,
+               read_requirement,
+               receipt_deadline,
+               display_modes,
+               top_flag,
+               top_until,
+               notify_channels,
+               scheduled_at,
+               publish_error,
+               expire_at,
+               status,
+               published_at,
+               withdrawn_at,
+               withdraw_reason,
+               message_id,
+               tenant_id,
+               created_at,
+               created_by,
+               created_by_name,
+               updated_at,
+               updated_by,
+               updated_by_name,
+               version,
+               deleted
+        FROM sys_announcement
+        WHERE id = #{id} AND deleted = 1
+        <choose>
+            <when test="tenantId != null">
+                AND tenant_id = #{tenantId}
+            </when>
+            <otherwise>
+                AND tenant_id IS NULL
+            </otherwise>
+        </choose>
+    </select>
+
+    <!-- 回收站恢复已逻辑删除（deleted = 1）的公告行：还原 deleted = 0 并递增 version，触发变更采集记为 INSERT -->
+    <update id="updateRestoreDeleted">
+        UPDATE sys_announcement
+        SET deleted = 0,
+            version = version + 1,
+            updated_at = #{updatedAt},
+            updated_by = #{updatedBy},
+            updated_by_name = #{updatedByName}
+        WHERE id = #{id} AND deleted = 1
+        <choose>
+            <when test="tenantId != null">
+                AND tenant_id = #{tenantId}
+            </when>
+            <otherwise>
+                AND tenant_id IS NULL
+            </otherwise>
+        </choose>
+    </update>
+
+    <!-- 回收站彻底删除与到期清理：仅物理删除已逻辑删除（deleted = 1）且归属当前工作区的公告行 -->
+    <delete id="deletePurgedById">
+        DELETE FROM sys_announcement
+        WHERE id = #{id} AND deleted = 1
+        <choose>
+            <when test="tenantId != null">
+                AND tenant_id = #{tenantId}
+            </when>
+            <otherwise>
+                AND tenant_id IS NULL
+            </otherwise>
+        </choose>
+    </delete>
+
+</mapper>

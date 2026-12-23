@@ -1,0 +1,39 @@
+server:
+    # 服务监听端口
+    port: 8080
+    # 停机时先处理完正在执行的请求，再关闭服务
+    shutdown: graceful
+    tomcat:
+        mbeanregistry:
+            # 系统监控读取 Tomcat 线程指标需要注册 MBean
+            enabled: true
+
+spring:
+    application:
+        # 应用名称
+        name: panova-boot
+    profiles:
+        # 未指定 profile 时使用本地环境配置
+        default: local
+    messages:
+        # 国际化消息文件：业务消息和 Bean Validation 校验消息
+        basename: i18n/messages,ValidationMessages
+        encoding: UTF-8
+        # 找不到请求语言对应的消息文件时，不回退到服务器的系统语言
+        fallback-to-system-locale: false
+    config:
+        # 按功能拆分的公共配置；各环境的差异写在 application-{profile}.yaml
+        import:
+            - classpath:config/persistence.yaml
+            - classpath:config/security.yaml
+            - classpath:config/web.yaml
+            - classpath:config/task.yaml
+            - classpath:config/job.yaml
+            - classpath:config/log.yaml
+            - classpath:config/plugins.yaml
+
+panova:
+    pdf-conversion:
+        # 导出 PDF 使用内网 Gotenberg 转换服务
+        gotenberg-url: ${PANOVA_PDF_CONVERSION_GOTENBERG_URL:http://127.0.0.1:3000}
+        timeout: ${PANOVA_PDF_CONVERSION_TIMEOUT:60s}

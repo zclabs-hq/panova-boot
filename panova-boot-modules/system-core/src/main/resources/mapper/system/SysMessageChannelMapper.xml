@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+    PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+    "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="cn.zclabs.panova.modules.system.infrastructure.persistence.mapper.SysMessageChannelMapper">
+
+    <!-- 编码在账号逻辑删除后仍保留，创建账号时也要检查已删除记录 -->
+    <select id="selectCodeCount" resultType="long">
+        SELECT COUNT(1)
+        FROM sys_message_channel
+        WHERE code = #{code}
+    </select>
+
+</mapper>

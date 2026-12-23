@@ -1,0 +1,31 @@
+name: panova-gotenberg
+services:
+  gotenberg:
+    image: gotenberg/gotenberg:9.13.0
+    restart: unless-stopped
+    network_mode: bridge
+    ports:
+      - "127.0.0.1:3000:3000"
+    command:
+      - gotenberg
+      - --api-timeout=55s
+      - --api-disable-download-from=true
+      - --webhook-disable=true
+      - --chromium-disable-javascript=true
+      - --chromium-deny-private-ips=true
+      - --chromium-deny-public-ips=true
+      - --libreoffice-deny-private-ips=true
+      - --libreoffice-deny-public-ips=true
+      - --chromium-max-concurrency=2
+      - --chromium-max-queue-size=8
+      - --libreoffice-max-queue-size=8
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "--silent", "http://127.0.0.1:3000/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 6
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "3"

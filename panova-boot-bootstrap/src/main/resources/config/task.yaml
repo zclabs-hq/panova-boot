@@ -1,0 +1,22 @@
+# Spring Boot 自动配置的 applicationTaskExecutor，供 @Async 等异步任务使用
+# 内置无 GPL 任务执行器（PanovaJob）和日志中心的写入线程都不使用这个线程池
+spring:
+    task:
+        execution:
+            # pool 参数只对平台线程池生效，开启 spring.threads.virtual.enabled 后不起作用
+            pool:
+                # 核心线程数
+                core-size: 8
+                # 最大线程数：队列满后继续增加线程，直到这个数量；线程和队列都满时拒绝新任务
+                max-size: 16
+                # 等待执行的任务数上限；队列无界时，线程数不会扩容到 max-size
+                queue-capacity: 500
+                # 空闲线程的保留时间，超时后回收；可用 ms、s、m 等单位
+                keep-alive: 60s
+            # 线程名前缀，便于在日志和线程转储中定位
+            thread-name-prefix: async-
+            shutdown:
+                # 关闭应用时等待已提交的任务执行完，包括队列中的任务
+                await-termination: true
+                # 关闭时最多等待的时长，不是单个任务的执行超时
+                await-termination-period: 30s

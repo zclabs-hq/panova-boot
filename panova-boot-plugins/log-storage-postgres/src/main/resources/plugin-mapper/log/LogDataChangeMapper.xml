@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="cn.zclabs.panova.plugins.log.storage.postgres.persistence.mapper.LogDataChangeMapper">
+    <select id="selectOtherRowCountsByTraces"
+            resultType="cn.zclabs.panova.plugins.log.storage.postgres.persistence.dataobject.LogDataChangeTableCountDO">
+        SELECT c.trace_id, c.table_name, COUNT(DISTINCT c.row_id) AS row_count
+        FROM log_data_change c
+        WHERE c.trace_id IN
+        <foreach collection="traceIds" item="traceId" open="(" separator="," close=")">#{traceId}</foreach>
+          AND c.recorded_at &gt;= #{start} AND c.recorded_at &lt; #{end}
+        <if test="tenantId != null">
+          AND c.tenant_id = #{tenantId}
+        </if>
+          AND c.row_id &lt;&gt; #{rowId}
+        GROUP BY c.trace_id, c.table_name
+        ORDER BY c.trace_id, c.table_name
+    </select>
+</mapper>

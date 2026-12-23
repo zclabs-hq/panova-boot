@@ -1,0 +1,48 @@
+# 本地开发环境
+# 数据库、Redis 的连接参数和各项密钥写在 .env/.env.local，不要直接填在这个文件里
+
+spring:
+    config:
+        import:
+            # 从进程工作目录读取本地环境变量文件，文件不存在时跳过
+            - optional:file:.env/.env.local[.properties]
+    datasource:
+        driver-class-name: org.postgresql.Driver
+        url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:panova_boot}
+        username: ${DB_USER:postgres}
+        password: ${DB_PASS:}
+        hikari:
+            # 最少空闲连接数
+            minimum-idle: 5
+            # 最大连接数
+            maximum-pool-size: 20
+            # 空闲连接超过这个时间后回收，单位为毫秒，即 30 秒
+            idle-timeout: 30000
+            # 连接的最长存活时间，单位为毫秒，即 30 分钟
+            max-lifetime: 1800000
+            # 获取连接的超时时间，单位为毫秒，即 10 秒
+            connection-timeout: 10000
+            # 连接池名称，便于在日志和监控中识别
+            pool-name: PanovaHikariPool
+    data:
+        redis:
+            host: ${REDIS_HOST:localhost}
+            password: ${REDIS_PASS:}
+            port: ${REDIS_PORT:6379}
+            database: ${REDIS_DB:0}
+            lettuce:
+                pool:
+                    # 最少空闲、最多空闲和最大活跃连接数
+                    min-idle: 2
+                    max-idle: 8
+                    max-active: 16
+                    # 连接用尽时的最长等待时间，-1ms 表示一直等待
+                    max-wait: -1ms
+
+panova:
+    trace:
+        # 本地没有反向代理，浏览器直连后端，入站的 X-Trace-Id 都不可信，一律由后端生成
+        accept-inbound: false
+    contract-enum:
+        # 开放枚举定义接口，前端开发服务器据此生成 TS 枚举；其他环境不要打开
+        enabled: true

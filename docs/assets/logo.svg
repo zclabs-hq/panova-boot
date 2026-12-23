@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="3 3 26 26">
+  <style>
+    .stem { fill: #0f172a; }
+    .bowl { fill: #4338ca; }
+    @media (prefers-color-scheme: dark) {
+      .stem { fill: #f8fafc; }
+      .bowl { fill: #a5b4fc; }
+    }
+  </style>
+  <rect class="stem" x="5" y="4" width="5" height="24" rx="1.5"/>
+  <path class="bowl" fill-rule="evenodd" d="M12 4h9c4 0 6 2 6 6v5c0 4-2 6-6 6H12V4Zm5 5v7h3c1.5 0 2-1 2-2.5v-2C22 9.8 21 9 20 9h-3Z"/>
+</svg>

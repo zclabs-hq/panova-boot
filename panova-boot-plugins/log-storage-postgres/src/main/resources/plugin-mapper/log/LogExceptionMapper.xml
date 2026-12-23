@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="cn.zclabs.panova.plugins.log.storage.postgres.persistence.mapper.LogExceptionMapper">
+    <select id="selectGroupPage" resultType="cn.zclabs.panova.plugins.log.storage.postgres.persistence.dataobject.LogExceptionGroupDO">
+        SELECT l.fingerprint,
+               l.exception_type,
+               l.exception_class,
+               l.module,
+               count(*) AS occurrences,
+               min(l.occurred_at) AS first_seen,
+               max(l.occurred_at) AS last_seen,
+               (array_agg(l.message ORDER BY l.occurred_at DESC, l.id DESC))[1] AS latest_message,
+               (array_agg(l.id::text ORDER BY l.occurred_at DESC, l.id DESC))[1] AS latest_id
+        FROM log_exception l
+        WHERE 1 = 1
+        <if test="ew != null and ew.sqlSegment != null and ew.sqlSegment != ''">
+            AND ${ew.sqlSegment}
+        </if>
+        GROUP BY l.fingerprint, l.exception_type, l.exception_class, l.module
+        ORDER BY last_seen DESC, fingerprint DESC
+    </select>
+</mapper>

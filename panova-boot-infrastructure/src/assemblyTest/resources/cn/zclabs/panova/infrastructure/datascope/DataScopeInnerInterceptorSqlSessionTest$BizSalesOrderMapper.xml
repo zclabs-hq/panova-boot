@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+    PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+    "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="cn.zclabs.panova.infrastructure.datascope.DataScopeInnerInterceptorSqlSessionTest$BizSalesOrderMapper">
+
+    <select id="existsAnyOrder" resultType="boolean">
+        SELECT EXISTS (SELECT 1 FROM biz_sales_order)
+    </select>
+
+    <update id="updateRemark">
+        UPDATE biz_sales_order
+        SET remark = #{remark}
+        WHERE id = #{id}
+    </update>
+
+    <update id="updateRemarkDynamic">
+        UPDATE biz_sales_order
+        <set>
+          <if test="touch">remark = #{remark},</if>
+        </set>
+        WHERE id = #{id}
+    </update>
+
+    <update id="updateByStatusOrBillType">
+        UPDATE biz_sales_order SET remark = #{remark}
+        WHERE status = #{status} OR bill_type = #{billType}
+    </update>
+
+    <delete id="deleteByStatusOrBillType">
+        DELETE FROM biz_sales_order
+        WHERE status = #{status} OR bill_type = #{billType}
+    </delete>
+
+    <delete id="deleteById">
+        DELETE FROM biz_sales_order
+        WHERE id = #{id}
+    </delete>
+
+</mapper>

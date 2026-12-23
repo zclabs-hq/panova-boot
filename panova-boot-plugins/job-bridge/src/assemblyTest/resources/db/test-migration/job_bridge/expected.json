@@ -1,0 +1,11 @@
+{
+  "module": "job_bridge",
+  "order": 100,
+  "testScripts": ["V1.0.0_1__seed_job_bridge.sql"],
+  "productionScripts": ["V1.0.0_1__seed_job_bridge_data.sql"],
+  "tables": [],
+  "codeRules": [],
+  "messageTemplates": ["job.task.failed"],
+  "dicts": [],
+  "dictItems": []
+}

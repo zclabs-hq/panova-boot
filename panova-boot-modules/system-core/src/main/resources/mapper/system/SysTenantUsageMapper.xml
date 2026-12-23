@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+    PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+    "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="cn.zclabs.panova.modules.system.infrastructure.persistence.mapper.SysTenantUsageMapper">
+
+    <!-- 唯一键将首次登记和并发累计合并为原子写入，避免先查再写丢失用量 -->
+    <insert id="insertOrIncrement">
+        INSERT INTO sys_tenant_usage(id, quota_code, period, tenant_id, used)
+        VALUES(#{id}, #{code}, #{period}, #{tenantId}, 1)
+        ON CONFLICT(tenant_id, quota_code, period)
+        DO UPDATE SET used = sys_tenant_usage.used + 1, updated_at = NOW()
+    </insert>
+
+</mapper>

@@ -1,0 +1,148 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="cn.zclabs.panova.modules.system.infrastructure.persistence.mapper.SysMessageDeliveryMapper">
+    <!-- 投递表不走租户拦截器，按消息和所属工作区显式限定 -->
+    <sql id="messageScope">
+        d.message_id = #{messageId}
+        <choose>
+            <when test="tenantId != null">
+                AND d.tenant_id = #{tenantId}
+            </when>
+            <otherwise>
+                AND d.tenant_id IS NULL
+            </otherwise>
+        </choose>
+    </sql>
+
+    <select id="selectReceiverKeyPage" resultType="java.lang.String">
+        SELECT d.receiver_key
+        FROM sys_message_delivery d
+        WHERE <include refid="messageScope"/>
+        <if test="channel != null">
+            AND d.channel = #{channel}
+        </if>
+        <if test="status != null">
+            AND d.status = #{status}
+        </if>
+        <if test="statuses != null and !statuses.isEmpty()">
+            AND d.status IN
+            <foreach collection="statuses" item="item" open="(" separator="," close=")">#{item}</foreach>
+        </if>
+        <if test="keyword != null">
+            AND (LOWER(d.receiver_name) LIKE CONCAT('%', LOWER(#{keyword}), '%')
+            <if test="userIds != null and !userIds.isEmpty()">
+                OR d.user_id IN
+                <foreach collection="userIds" item="userId" open="(" separator="," close=")">#{userId}</foreach>
+            </if>
+            <if test="receiverKeys != null and !receiverKeys.isEmpty()">
+                OR d.receiver_key IN
+                <foreach collection="receiverKeys" item="receiverKey" open="(" separator="," close=")">#{receiverKey}</foreach>
+            </if>
+            )
+        </if>
+        GROUP BY d.receiver_key
+        ORDER BY MIN(d.id)
+    </select>
+
+    <select id="selectReceiverCount" resultType="long">
+        SELECT COUNT(DISTINCT d.receiver_key)
+        FROM sys_message_delivery d
+        WHERE <include refid="messageScope"/>
+    </select>
+
+    <select id="selectStatusCounts" resultType="cn.zclabs.panova.modules.system.controller.vo.message.SysMessageDeliveryCountVO">
+        SELECT d.channel, d.status, COUNT(*) AS count
+        FROM sys_message_delivery d
+        WHERE <include refid="messageScope"/>
+        GROUP BY d.channel, d.status
+        ORDER BY d.channel, d.status
+    </select>
+
+    <!-- 从用户的站内投递出发，走按用户的索引，再按消息的场景和业务键前缀过滤 -->
+    <select id="selectInboxUnreadByBizKeyPrefix"
+            resultType="cn.zclabs.panova.modules.system.infrastructure.persistence.dataobject.SysMessageDeliveryDO">
+        <bind name="inApp" value="@cn.zclabs.panova.common.enums.MessageChannel@IN_APP"/>
+        <bind name="announcement" value="@cn.zclabs.panova.modules.system.api.enums.MessageSourceType@ANNOUNCEMENT"/>
+        SELECT d.id, d.user_id
+        FROM sys_message_delivery d
+        JOIN sys_message m ON m.id = d.message_id
+        WHERE d.user_id IN
+        <foreach collection="userIds" item="userId" open="(" separator="," close=")">#{userId}</foreach>
+        AND d.channel = #{inApp}
+        AND d.source_type &lt;&gt; #{announcement}
+        AND d.read_at IS NULL
+        <choose>
+            <when test="tenantId != null">
+                AND d.tenant_id = #{tenantId}
+            </when>
+            <otherwise>
+                AND d.tenant_id IS NULL
+            </otherwise>
+        </choose>
+        AND m.scene_code = #{sceneCode}
+        AND m.biz_key LIKE #{bizKeyLike} ESCAPE '\'
+        AND m.deleted = 0
+    </select>
+
+    <!-- 领取到期或发送超时的投递记录，返回本次领取时间供后续更新校验 -->
+    <select id="updateClaimDue"
+        resultType="cn.zclabs.panova.modules.system.infrastructure.persistence.dataobject.SysMessageDeliveryDO"
+        affectData="true" flushCache="true" useCache="false">
+        UPDATE sys_message_delivery
+        SET status = 'SENDING', updated_at = NOW()
+        WHERE id IN (
+            SELECT id FROM sys_message_delivery
+            WHERE (status = 'PENDING' AND next_attempt_at &lt;= NOW())
+               OR (status = 'SENDING' AND updated_at &lt; NOW() - make_interval(secs =&gt; #{staleSeconds}))
+            ORDER BY next_attempt_at, id
+            LIMIT #{limit}
+            FOR UPDATE SKIP LOCKED
+        )
+        RETURNING id, tenant_id, message_id, updated_at
+    </select>
+
+    <!-- 开始和结束发送都比对上一步时间，过期的工作线程不能覆盖重新领取的记录 -->
+    <update id="updateSendStart">
+        UPDATE sys_message_delivery
+        SET updated_at = #{startedAt}
+        WHERE id = #{id} AND status = 'SENDING' AND updated_at = #{claimedAt}
+    </update>
+
+    <update id="updateSendResult">
+        UPDATE sys_message_delivery
+        SET status = #{status},
+            attempt_count = #{attemptCount},
+            next_attempt_at = #{nextAttemptAt},
+            provider_message_id = #{providerMessageId},
+            sent_at = #{sentAt},
+            last_error = #{lastError},
+            updated_at = NOW()
+        WHERE id = #{id} AND status = 'SENDING' AND updated_at = #{updatedAt}
+    </update>
+
+    <!-- 多个客户端同时确认同一条公告时，唯一键只保留一份个人记录 -->
+    <insert id="insertAnnouncementRows">
+        INSERT INTO sys_message_delivery (id, tenant_id, message_id, source_type, channel, receiver_type, user_id,
+            receiver_key, status, attempt_count, created_at, updated_at)
+        VALUES
+        <foreach item="row" collection="rows" separator=",">
+            (#{row.id}, #{row.tenantId}, #{row.messageId}, 'ANNOUNCEMENT', 'IN_APP', 'USER', #{row.userId},
+            'user:' || #{row.userId}, 'SUCCEEDED', 0, NOW(), NOW())
+        </foreach>
+        ON CONFLICT (message_id, channel, receiver_key) DO NOTHING
+    </insert>
+
+    <delete id="deleteExpired">
+        DELETE FROM sys_message_delivery
+        WHERE id IN (
+            SELECT id FROM sys_message_delivery
+            WHERE source_type IN ('BUSINESS', 'MANUAL', 'TEST')
+              AND created_at &lt; #{before}
+              AND status IN ('SUCCEEDED', 'FAILED', 'CANCELED', 'SKIPPED')
+              AND (channel &lt;&gt; 'IN_APP' OR status &lt;&gt; 'SUCCEEDED' OR read_at IS NOT NULL)
+            ORDER BY created_at, id
+            LIMIT #{limit}
+        )
+    </delete>
+
+</mapper>

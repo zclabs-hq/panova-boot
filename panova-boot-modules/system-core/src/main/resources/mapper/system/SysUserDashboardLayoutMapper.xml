@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="cn.zclabs.panova.modules.system.infrastructure.persistence.mapper.SysUserDashboardLayoutMapper">
+
+    <!-- 按用户、工作区类型与租户范围查询有效工作台布局，保留已重置为空的行以返回其版本号 -->
+    <select id="selectByScope"
+            resultType="cn.zclabs.panova.modules.system.infrastructure.persistence.dataobject.SysUserDashboardLayoutDO">
+        SELECT id,
+               user_id,
+               workspace_type,
+               layout_config::text AS layout_config,
+               tenant_id,
+               created_at,
+               created_by,
+               created_by_name,
+               updated_at,
+               updated_by,
+               updated_by_name,
+               version,
+               deleted
+        FROM sys_user_dashboard_layout
+        WHERE user_id = #{userId}
+          AND workspace_type = #{workspaceType}
+          AND COALESCE(tenant_id, 0) = COALESCE(#{tenantId}, 0)
+          AND deleted = 0
+        LIMIT 1
+    </select>
+
+    <!-- 首次插入工作台布局，唯一索引拒绝并发重复创建 -->
+    <insert id="insertLayout">
+        INSERT INTO sys_user_dashboard_layout (id, user_id, workspace_type, layout_config, tenant_id,
+                                               created_at, created_by, created_by_name,
+                                               updated_at, updated_by, updated_by_name, version)
+        VALUES (#{layout.id}, #{layout.userId}, #{layout.workspaceType},
+                <choose>
+                    <when test="layout.layoutConfig == null">NULL</when>
+                    <otherwise>CAST(#{layout.layoutConfig} AS jsonb)</otherwise>
+                </choose>,
+                #{layout.tenantId}, NOW(), #{layout.createdBy}, #{layout.createdByName},
+                NOW(), #{layout.updatedBy}, #{layout.updatedByName}, 0)
+    </insert>
+
+    <!-- 按用户、工作区和版本号更新已有布局记录 -->
+    <update id="updateLayoutByVersion">
+        UPDATE sys_user_dashboard_layout
+        SET layout_config   = <choose>
+                <when test="layout.layoutConfig == null">NULL</when>
+                <otherwise>CAST(#{layout.layoutConfig} AS jsonb)</otherwise>
+            </choose>,
+            updated_at      = NOW(),
+            updated_by      = #{layout.updatedBy},
+            updated_by_name = #{layout.updatedByName},
+            version         = version + 1
+        WHERE user_id = #{layout.userId}
+          AND workspace_type = #{layout.workspaceType}
+          AND COALESCE(tenant_id, 0) = COALESCE(#{layout.tenantId}, 0)
+          AND version = #{expectedVersion}
+          AND deleted = 0
+    </update>
+
+    <!-- 清空布局时保留原记录，以便下次保存沿用同一主键，按乐观锁版本条件更新并递增版本号 -->
+    <update id="updateLayoutToNull">
+        UPDATE sys_user_dashboard_layout
+        SET layout_config   = NULL,
+            updated_at      = NOW(),
+            updated_by      = #{layout.updatedBy},
+            updated_by_name = #{layout.updatedByName},
+            version         = version + 1
+        WHERE user_id = #{layout.userId}
+          AND workspace_type = #{layout.workspaceType}
+          AND COALESCE(tenant_id, 0) = COALESCE(#{layout.tenantId}, 0)
+          AND version = #{expectedVersion}
+          AND deleted = 0
+    </update>
+</mapper>

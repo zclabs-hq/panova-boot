@@ -1,0 +1,29 @@
+/*
+ * Copyright (c) 2026 ZCLabs (https://panova.zclabs.dev). All rights reserved.
+ *
+ * This file is part of Panova and is licensed under the Panova Source License, Version 1.0.
+ * Free for personal, non-commercial study and internal, non-production evaluation only.
+ * Commercial use, production deployment, and customer delivery require prior authorization.
+ *
+ * Provided "AS IS", without warranty of any kind.
+ * See the LICENSE file in the repository root for full terms and authorization requests.
+ */
+
+package cn.zclabs.panova.plugins.job.scheduler.bridge.vo;
+
+/**
+ * 任务代码历史版本
+ *
+ * @param id         代码历史版本 ID
+ * @param jobId      任务 ID
+ * @param glueType   任务运行类型
+ * @param glueSource 代码正文
+ * @param glueRemark 代码备注
+ * @param addTime    创建时间
+ * @param updateTime 更新时间
+ * @author payne.zhuang
+ * @since 1.0.0 - 2026-07-18
+ */
+public record JobCodeHistoryVO(Integer id, Integer jobId, String glueType, String glueSource,
+                               String glueRemark, String addTime, String updateTime) {
+}

@@ -1,0 +1,14 @@
+{
+    "properties": [
+        {
+            "name": "panova.plugins.file-storage-local.enabled",
+            "type": "java.lang.Boolean",
+            "description": "启用本地文件存储驱动，存储实例在存储配置页面维护；修改此开关后重启生效",
+            "defaultValue": false
+        },
+        {
+            "name": "panova.plugins.file-storage-local.root-path",
+            "description": "本地文件存储根目录，相对路径以应用工作目录为基准；存储实例只能使用该目录下的相对子目录，修改此配置后重启生效"
+        }
+    ]
+}

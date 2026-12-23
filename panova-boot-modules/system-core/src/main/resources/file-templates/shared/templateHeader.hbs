@@ -1,0 +1,9 @@
+<header style="display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:2px solid #383688;padding-bottom:18px">
+  <div style="display:flex;align-items:center;gap:12px">
+    {{#if brand.logoDataUri}}
+      <img src="{{brand.logoDataUri}}" alt="" style="width:38px;height:38px;object-fit:contain">
+    {{/if}}
+    <strong style="font-size:20px">{{brand.companyName}}</strong>
+  </div>
+  <span style="color:#606477">{{order.deptName}}</span>
+</header>

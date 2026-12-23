@@ -1,0 +1,130 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="cn.zclabs.panova.modules.system.infrastructure.persistence.mapper.SysRoleMapper">
+    <!-- 查询用户的全部角色 ID，同时包含直接分配和通过岗位继承的角色；停用的岗位、停用部门中的任职不再带来角色 -->
+    <sql id="roleIdsByUserId">
+        SELECT ur.role_id
+        FROM sys_user_role ur
+        WHERE ur.user_id = #{userId}
+          AND ur.deleted = 0
+        <if test="platformContext">
+            AND ur.tenant_id IS NULL
+        </if>
+        UNION
+        SELECT pr.role_id
+        FROM sys_position_role pr
+                 INNER JOIN sys_user_position up ON pr.position_id = up.position_id
+                 INNER JOIN sys_position p ON up.position_id = p.id
+                 LEFT JOIN sys_dept d ON d.id = up.dept_id AND d.deleted = 0
+        WHERE up.user_id = #{userId}
+          AND pr.deleted = 0
+          AND up.deleted = 0
+          AND p.deleted = 0
+          AND p.status = 1
+          AND (d.id IS NULL OR d.status = 1)
+        <if test="platformContext">
+            AND pr.tenant_id IS NULL
+            AND up.tenant_id IS NULL
+            AND p.tenant_id IS NULL
+        </if>
+    </sql>
+
+    <sql id="roleColumns">
+        r.id,
+        r.name,
+        r.code,
+        r.description,
+        r.sort,
+        r.status,
+        r.builtin,
+        r.created_at,
+        r.created_by,
+        r.created_by_name,
+        r.updated_at,
+        r.updated_by,
+        r.updated_by_name,
+        r.version
+    </sql>
+
+    <!-- 查询用户已启用角色的编码，同时包含直接分配和通过岗位继承的角色，结果不重复；用于鉴权，停用角色不再生效 -->
+    <select id="selectCodesByUserId" resultType="java.lang.String">
+        SELECT DISTINCT r.code
+        FROM sys_role r
+        WHERE r.id IN (<include refid="roleIdsByUserId"/>)
+                                                           AND r.deleted = 0
+          AND r.status = 1
+        <if test="platformContext">
+            AND r.tenant_id IS NULL
+        </if>
+    </select>
+
+    <!-- 账号管理按绑定关系判断，登录时另查角色是否启用 -->
+    <select id="selectExistsPlatformRoleByUserId" resultType="boolean">
+        SELECT EXISTS (<include refid="cn.zclabs.panova.modules.system.infrastructure.persistence.mapper.SysUserMapper.platformRoleExists">
+                           <property name="userRef" value="#{userId}"/>
+                       </include>)
+    </select>
+
+    <select id="selectExistsEnabledPlatformRoleByUserId" resultType="boolean">
+        SELECT EXISTS (<include refid="cn.zclabs.panova.modules.system.infrastructure.persistence.mapper.SysUserMapper.enabledPlatformRoleExists">
+                           <property name="userRef" value="#{userId}"/>
+                       </include>)
+    </select>
+
+    <!-- 查询用户的角色，同时包含直接分配和通过岗位继承的角色，结果不重复；enabledOnly 为真时只返回已启用角色，供登录上下文和鉴权使用 -->
+    <select id="selectByUserId" resultType="cn.zclabs.panova.modules.system.infrastructure.persistence.dataobject.SysRoleDO">
+        SELECT
+        <include refid="roleColumns"/>
+        FROM sys_role r
+        WHERE r.id IN (<include refid="roleIdsByUserId"/>)
+                                                           AND r.deleted = 0
+        <if test="enabledOnly">
+            AND r.status = 1
+        </if>
+        <if test="platformContext">
+            AND r.tenant_id IS NULL
+        </if>
+    </select>
+
+    <!-- 批量查询拥有这些角色的用户 ID，同时包含直接分配和通过岗位继承的角色，结果不重复，按用户 ID 升序 -->
+    <select id="selectAllocatedUserIdsByRoleIds" resultType="java.lang.Long">
+        SELECT allocated.id
+        FROM (
+        SELECT u.id
+        FROM sys_user u
+                 INNER JOIN sys_user_role ur ON u.id = ur.user_id
+        WHERE ur.role_id IN
+        <foreach collection="roleIds" item="rid" open="(" separator="," close=")">
+            #{rid}
+        </foreach>
+        AND u.deleted = 0
+        AND ur.deleted = 0
+        <if test="platformContext">
+            AND ur.tenant_id IS NULL
+        </if>
+        UNION
+        SELECT u.id
+        FROM sys_user u
+                 INNER JOIN sys_user_position up ON u.id = up.user_id
+                 INNER JOIN sys_position p ON up.position_id = p.id
+                 INNER JOIN sys_position_role pr ON p.id = pr.position_id
+                 LEFT JOIN sys_dept d ON d.id = up.dept_id AND d.deleted = 0
+        WHERE pr.role_id IN
+        <foreach collection="roleIds" item="rid" open="(" separator="," close=")">
+            #{rid}
+        </foreach>
+        AND u.deleted = 0
+        AND up.deleted = 0
+        AND p.deleted = 0
+        AND p.status = 1
+        AND (d.id IS NULL OR d.status = 1)
+        AND pr.deleted = 0
+        <if test="platformContext">
+            AND up.tenant_id IS NULL
+            AND p.tenant_id IS NULL
+            AND pr.tenant_id IS NULL
+        </if>
+        ) allocated
+        ORDER BY allocated.id
+    </select>
+</mapper>

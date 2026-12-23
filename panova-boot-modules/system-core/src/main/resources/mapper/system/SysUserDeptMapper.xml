@@ -1,0 +1,113 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="cn.zclabs.panova.modules.system.infrastructure.persistence.mapper.SysUserDeptMapper">
+    <!-- 直属上级是 BIGINT[]，自动映射无法处理数组类型，需显式指定类型处理器 -->
+    <resultMap id="userDeptLeaderRowMap" type="cn.zclabs.panova.modules.system.controller.vo.user.dept.SysUserDeptVO" autoMapping="true">
+        <result property="leaderUserIds" column="leader_user_ids"
+                typeHandler="cn.zclabs.panova.infrastructure.persistence.mybatis.BigintArrayTypeHandler"/>
+    </resultMap>
+    <resultMap id="deptSummaryLeaderMap" type="cn.zclabs.panova.modules.system.controller.vo.user.SysUserContextVO$DeptSummary" autoMapping="true">
+        <result property="leaderUserIds" column="leader_user_ids"
+                typeHandler="cn.zclabs.panova.infrastructure.persistence.mybatis.BigintArrayTypeHandler"/>
+    </resultMap>
+
+    <!-- 登录摘要只保留启用且未删除的部门，停用部门既不算所在部门也不算负责部门，按部门排序 -->
+    <select id="selectSnapshotRowsByUserId" resultType="cn.zclabs.panova.modules.system.controller.vo.user.dept.SysUserDeptVO">
+        SELECT sud.id,
+               sud.user_id,
+               sud.dept_id,
+               sud.primary_flag,
+               sud.principal_flag,
+               sd.name AS dept_name
+        FROM sys_user_dept sud
+                 INNER JOIN sys_dept sd ON sd.id = sud.dept_id
+        WHERE sud.user_id = #{userId}
+          AND sud.deleted = 0
+          AND sd.deleted = 0
+          AND sd.status = 1
+        <include refid="workspaceScope"/>
+        ORDER BY sd.sort ASC
+    </select>
+
+    <select id="selectContextSummariesByUserId" resultMap="deptSummaryLeaderMap">
+        SELECT sd.id,
+               sd.name,
+               sd.code,
+               sd.org_id,
+               sud.primary_flag,
+               sud.principal_flag,
+               sud.leader_user_ids
+        FROM sys_user_dept sud
+                 INNER JOIN sys_dept sd ON sd.id = sud.dept_id AND sd.deleted = 0 AND sd.status = 1
+        WHERE sud.user_id = #{userId}
+          AND sud.deleted = 0
+        <include refid="workspaceScope"/>
+        ORDER BY sud.id ASC
+    </select>
+
+    <!-- 工作区范围：平台关系 tenant_id 为空，租户关系取指定租户；平台身份不追加统一租户条件，范围在此显式限定 -->
+    <sql id="workspaceScope">
+        <choose>
+            <when test="tenantId != null">AND sud.tenant_id = #{tenantId}</when>
+            <otherwise>AND sud.tenant_id IS NULL</otherwise>
+        </choose>
+    </sql>
+
+    <!-- 这些用户在当前工作区的部门归属、部门名称及直属上级，只含未删除的部门 -->
+    <sql id="userDeptRowsByUserIds">
+        SELECT sud.id,
+               sud.user_id,
+               sud.dept_id,
+               sud.primary_flag,
+               sud.principal_flag,
+               sud.leader_user_ids,
+               sd.name AS dept_name
+        FROM sys_user_dept sud
+                 INNER JOIN sys_dept sd ON sd.id = sud.dept_id AND sd.deleted = 0
+        WHERE sud.deleted = 0
+        <include refid="workspaceScope"/>
+          AND sud.user_id IN
+        <foreach collection="userIds" item="userId" open="(" separator="," close=")">
+            #{userId}
+        </foreach>
+    </sql>
+
+    <select id="selectLeaderRowsByUserIds" resultMap="userDeptLeaderRowMap">
+        <include refid="userDeptRowsByUserIds"/>
+    </select>
+
+    <!-- 只取主部门，接收人规则的范围、成员选项的部门名称和主岗位都按主部门取 -->
+    <select id="selectPrimaryRowsByUserIds" resultMap="userDeptLeaderRowMap">
+        <include refid="userDeptRowsByUserIds"/>
+          AND sud.primary_flag = 1
+    </select>
+
+    <!-- 某部门内已设置直属上级的归属，用于保存时沿上级链检查循环 -->
+    <select id="selectLeaderLinksByDeptId" resultMap="userDeptLeaderRowMap">
+        SELECT sud.id,
+               sud.user_id,
+               sud.dept_id,
+               sud.leader_user_ids
+        FROM sys_user_dept sud
+        WHERE sud.dept_id = #{deptId}
+          AND cardinality(sud.leader_user_ids) > 0
+          AND sud.deleted = 0
+        <include refid="workspaceScope"/>
+    </select>
+
+    <!-- 这些部门的负责人；部门已删除或停用时视为没有负责人 -->
+    <select id="selectPrincipalRowsByDeptIds" resultType="cn.zclabs.panova.modules.system.controller.vo.user.dept.SysUserDeptVO">
+        SELECT sud.user_id,
+               sud.dept_id
+        FROM sys_user_dept sud
+                 INNER JOIN sys_dept sd ON sd.id = sud.dept_id AND sd.deleted = 0 AND sd.status = 1
+        WHERE sud.principal_flag = 1
+          AND sud.deleted = 0
+        <include refid="workspaceScope"/>
+          AND sud.dept_id IN
+        <foreach collection="deptIds" item="deptId" open="(" separator="," close=")">
+            #{deptId}
+        </foreach>
+        ORDER BY sud.dept_id ASC, sud.user_id ASC
+    </select>
+</mapper>

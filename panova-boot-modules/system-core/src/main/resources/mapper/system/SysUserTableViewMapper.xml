@@ -1,0 +1,99 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="cn.zclabs.panova.modules.system.infrastructure.persistence.mapper.SysUserTableViewMapper">
+
+    <sql id="scopeCondition">
+        user_id = #{userId}
+        <choose>
+            <when test="tenantId == null">AND tenant_id IS NULL</when>
+            <otherwise>AND tenant_id = #{tenantId}</otherwise>
+        </choose>
+    </sql>
+
+    <select id="selectAllScoped"
+            resultType="cn.zclabs.panova.modules.system.infrastructure.persistence.dataobject.SysUserTableViewDO">
+        SELECT *
+        FROM sys_user_table_view
+        WHERE <include refid="scopeCondition"/>
+          AND table_key = #{tableKey}
+          AND deleted = 0
+        ORDER BY sort ASC, updated_at DESC, id DESC
+    </select>
+
+    <select id="selectOneScoped"
+            resultType="cn.zclabs.panova.modules.system.infrastructure.persistence.dataobject.SysUserTableViewDO">
+        SELECT *
+        FROM sys_user_table_view
+        WHERE id = #{id}
+          AND <include refid="scopeCondition"/>
+          AND deleted = 0
+    </select>
+
+    <select id="selectScopedCount" resultType="long">
+        SELECT COUNT(1)
+        FROM sys_user_table_view
+        WHERE <include refid="scopeCondition"/>
+          AND table_key = #{tableKey}
+          AND deleted = 0
+    </select>
+
+    <select id="selectNameCount" resultType="int">
+        SELECT COUNT(1)
+        FROM sys_user_table_view
+        WHERE <include refid="scopeCondition"/>
+          AND table_key = #{tableKey}
+          AND name = #{name}
+          AND deleted = 0
+        <if test="excludedId != null">AND id &lt;&gt; #{excludedId}</if>
+    </select>
+
+    <update id="updateScoped">
+        UPDATE sys_user_table_view
+        SET name = #{entity.name},
+            view_type = #{entity.viewType},
+            view_config = #{entity.viewConfig, typeHandler=cn.zclabs.panova.infrastructure.persistence.mybatis.JsonbStringTypeHandler, jdbcType=OTHER},
+            sort = #{entity.sort},
+            updated_at = NOW(),
+            version = version + 1
+        WHERE id = #{entity.id}
+          AND <include refid="scopeCondition"/>
+          AND table_key = #{entity.tableKey}
+          AND version = #{entity.version}
+          AND deleted = 0
+    </update>
+
+    <update id="deleteScoped">
+        UPDATE sys_user_table_view
+        SET deleted = 1,
+            updated_at = NOW(),
+            version = version + 1
+        WHERE id = #{id}
+          AND <include refid="scopeCondition"/>
+          AND table_key = #{tableKey}
+          AND version = #{expectedVersion}
+          AND deleted = 0
+    </update>
+
+    <update id="updateClearDefaultScoped">
+        UPDATE sys_user_table_view
+        SET default_flag = 0,
+            updated_at = NOW(),
+            version = version + 1
+        WHERE <include refid="scopeCondition"/>
+          AND table_key = #{tableKey}
+          AND default_flag = 1
+          AND deleted = 0
+    </update>
+
+    <update id="updateSetDefaultScoped">
+        UPDATE sys_user_table_view
+        SET default_flag = 1,
+            updated_at = NOW(),
+            version = version + 1
+        WHERE id = #{id}
+          AND <include refid="scopeCondition"/>
+          AND table_key = #{tableKey}
+          AND default_flag = 0
+          AND deleted = 0
+    </update>
+</mapper>

@@ -1,0 +1,368 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE module PUBLIC
+    "-//Checkstyle//DTD Checkstyle Configuration 1.3//EN"
+    "https://checkstyle.org/dtds/configuration_1_3.dtd">
+<module name="Checker">
+    <!-- 基础文件级设置：统一按 UTF-8 解析，并把违规按 error 处理 -->
+    <property name="charset" value="UTF-8"/>
+    <property name="severity" value="error"/>
+    <property name="fileExtensions" value="java"/>
+
+    <!-- 禁止在源码中直接使用 Hutool（保留作为 Sa-Token 传递依赖） -->
+    <module name="RegexpSingleline">
+        <property name="format" value="cn\.hutool\."/>
+        <property name="message" value="禁止直接使用 Hutool，请改用项目内工具类或标准库"/>
+    </module>
+
+    <!-- 线程、标准输出与序列化 UID placeholder 规则仅约束生产代码，测试可以模拟并发或写桩类 -->
+    <module name="SuppressionSingleFilter">
+        <property name="id" value="threadDiscipline"/>
+        <property name="files" value="[\\/]src[\\/](?:test|assemblyTest)[\\/]"/>
+    </module>
+    <module name="SuppressionSingleFilter">
+        <property name="id" value="prodDiscipline"/>
+        <property name="files" value="[\\/]src[\\/](?:test|assemblyTest)[\\/]"/>
+    </module>
+
+    <!-- 工具类用法规则不检查 UUID 工具自身 -->
+    <module name="SuppressionSingleFilter">
+        <property name="id" value="utilityUsage"/>
+        <property name="files" value="[\\/]common[\\/]util[\\/]UuidUtils\.java$"/>
+    </module>
+
+    <!--
+      CompletableFuture 单参异步跨行也要拦：允许三层嵌套括号，遇到顶层逗号（即传了 executor）不命中
+      Checker 级 RegexpMultiline 不区分注释，Java 注释里不要写单参示例
+    -->
+    <module name="RegexpMultiline">
+        <property name="id" value="threadDiscipline"/>
+        <property name="matchAcrossLines" value="true"/>
+        <property name="format" value="\b(?:supplyAsync|runAsync)\s*\((?:[^,()]|\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*\))*\)"/>
+        <property name="message" value="线程与异步任务只能经 @Async 或注入的 TaskExecutor，CompletableFuture 必须显式传 executor"/>
+    </module>
+
+    <module name="TreeWalker">
+        <module name="IllegalImport">
+            <property name="illegalPkgs" value="cn.hutool"/>
+        </module>
+
+        <module name="MatchXpath">
+            <property name="query" value="//ANNOTATION[(IDENT | DOT/IDENT | DOT[IDENT/@text='List']/DOT/IDENT)[matches(@text, '^((Select|Insert|Update|Delete)(Provider)?|SelectKey)$')]]"/>
+            <message key="matchxpath.match" value="Mapper 禁止使用 SQL 注解，请用条件构造器或 Mapper XML"/>
+        </module>
+
+        <!-- Spring 资源扫描接口及实现的类名由上游定义 -->
+        <module name="RegexpSinglelineJava">
+            <property name="format" value="(?i)\b(?!(?:PathMatching)?ResourcePatternRe[s]olver\b)[A-Za-z0-9_$]*re[s]olve[A-Za-z0-9_$]*\b"/>
+            <property name="message" value="标识符、注释和文案不得使用禁用英文动词"/>
+        </module>
+
+        <module name="RegexpSinglelineJava">
+            <property name="format" value="^\s*//.*[。：]"/>
+            <property name="message" value="行注释使用短句，不写句号或冒号"/>
+        </module>
+
+        <module name="RegexpSinglelineJava">
+            <property name="format" value="^\s*(?:/\*+|\*).*。"/>
+            <property name="message" value="Javadoc 与块注释不写句号：句末直接结束，句中用逗号或分号"/>
+        </module>
+
+        <module name="RegexpSinglelineJava">
+            <property name="format" value="@return\s+(?!\{@(?:link|code)\b)"/>
+            <property name="message" value="Javadoc 返回值必须以 '{@link Type}' 或 '{@code type}' 标明返回类型"/>
+        </module>
+
+        <!--
+          线程规则：生产代码禁止自建 Thread/Executors、直接构造线程池、虚拟线程与平台线程构建器、
+          parallelStream、InheritableThreadLocal、ForkJoinPool.commonPool；
+          统一走 @Async 或注入的 TaskExecutor，测试源集由 Checker 级 SuppressionSingleFilter 免检
+        -->
+        <module name="RegexpSinglelineJava">
+            <property name="id" value="threadDiscipline"/>
+            <property name="ignoreComments" value="true"/>
+            <property name="format" value="new\s+Thread\s*\("/>
+            <property name="message" value="线程与异步任务只能经 @Async 或注入的 TaskExecutor，CompletableFuture 必须显式传 executor"/>
+        </module>
+        <module name="RegexpSinglelineJava">
+            <property name="id" value="threadDiscipline"/>
+            <property name="ignoreComments" value="true"/>
+            <property name="format" value="\bExecutors\s*\.\s*new"/>
+            <property name="message" value="线程与异步任务只能经 @Async 或注入的 TaskExecutor，CompletableFuture 必须显式传 executor"/>
+        </module>
+        <module name="RegexpSinglelineJava">
+            <property name="id" value="threadDiscipline"/>
+            <property name="ignoreComments" value="true"/>
+            <property name="format" value="new\s+(?:ThreadPoolExecutor|ScheduledThreadPoolExecutor|ForkJoinPool)\s*\("/>
+            <property name="message" value="线程与异步任务只能经 @Async 或注入的 TaskExecutor，CompletableFuture 必须显式传 executor"/>
+        </module>
+        <module name="RegexpSinglelineJava">
+            <property name="id" value="threadDiscipline"/>
+            <property name="ignoreComments" value="true"/>
+            <property name="format" value="\bThread\s*\.\s*(?:ofVirtual|ofPlatform|startVirtualThread)\b"/>
+            <property name="message" value="线程与异步任务只能经 @Async 或注入的 TaskExecutor，CompletableFuture 必须显式传 executor"/>
+        </module>
+        <module name="RegexpSinglelineJava">
+            <property name="id" value="threadDiscipline"/>
+            <property name="ignoreComments" value="true"/>
+            <property name="format" value="\.parallelStream\s*\(\s*\)"/>
+            <property name="message" value="线程与异步任务只能经 @Async 或注入的 TaskExecutor，CompletableFuture 必须显式传 executor"/>
+        </module>
+        <module name="RegexpSinglelineJava">
+            <property name="id" value="threadDiscipline"/>
+            <property name="ignoreComments" value="true"/>
+            <property name="format" value="\bInheritableThreadLocal\b"/>
+            <property name="message" value="线程与异步任务只能经 @Async 或注入的 TaskExecutor，CompletableFuture 必须显式传 executor"/>
+        </module>
+        <module name="RegexpSinglelineJava">
+            <property name="id" value="threadDiscipline"/>
+            <property name="ignoreComments" value="true"/>
+            <property name="format" value="ForkJoinPool\s*\.\s*commonPool"/>
+            <property name="message" value="线程与异步任务只能经 @Async 或注入的 TaskExecutor，CompletableFuture 必须显式传 executor"/>
+        </module>
+
+        <!--
+          工具类用法：判空、取默认值、分批、UUID、异常根因用 commons-lang3、Guava 和项目工具类，不手写同等逻辑
+          UuidUtils 自身由 Checker 级过滤器免检
+        -->
+        <module name="RegexpSinglelineJava">
+            <property name="id" value="utilityUsage"/>
+            <property name="ignoreComments" value="true"/>
+            <property name="format" value="([A-Za-z_]\w*(?:\(\))?(?:\.[A-Za-z_]\w*(?:\(\))?)*)\s*==\s*null\s*\|\|\s*\1\.(?:isEmpty|isBlank)\(\)"/>
+            <property name="message" value="字符串判空用 StringUtils.isBlank / isEmpty，集合、Map 判空用 lang3 ObjectUtils.isEmpty"/>
+        </module>
+        <module name="RegexpSinglelineJava">
+            <property name="id" value="utilityUsage"/>
+            <property name="ignoreComments" value="true"/>
+            <property name="format" value="([A-Za-z_]\w*(?:\(\))?(?:\.[A-Za-z_]\w*(?:\(\))?)*)\s*!=\s*null\s*&amp;&amp;\s*!\1\.(?:isEmpty|isBlank)\(\)"/>
+            <property name="message" value="字符串判空用 StringUtils.isNotBlank / isNotEmpty，集合、Map 判空用 lang3 ObjectUtils.isNotEmpty"/>
+        </module>
+        <module name="RegexpSinglelineJava">
+            <property name="id" value="utilityUsage"/>
+            <property name="ignoreComments" value="true"/>
+            <property name="format" value="^import\s+org\.springframework\.util\.(?:StringUtils|ObjectUtils);"/>
+            <property name="message" value="判空统一用 commons-lang3 的 StringUtils、ObjectUtils，不用 Spring 的同名工具"/>
+        </module>
+        <module name="RegexpSinglelineJava">
+            <property name="id" value="utilityUsage"/>
+            <property name="ignoreComments" value="true"/>
+            <property name="format" value="\b(\w+)\s*==\s*null\s*\?\s*[^:;]+?\s*:\s*\1(?=\s*[;,)])"/>
+            <property name="message" value="为空取默认值用 Objects.requireNonNullElse / requireNonNullElseGet，默认值也可能为空时用 lang3 ObjectUtils.getIfNull"/>
+        </module>
+        <module name="RegexpSinglelineJava">
+            <property name="id" value="utilityUsage"/>
+            <property name="ignoreComments" value="true"/>
+            <property name="format" value="\b(\w+)\s*!=\s*null\s*\?\s*\1\s*:"/>
+            <property name="message" value="为空取默认值用 Objects.requireNonNullElse / requireNonNullElseGet，默认值也可能为空时用 lang3 ObjectUtils.getIfNull"/>
+        </module>
+        <module name="RegexpSinglelineJava">
+            <property name="id" value="utilityUsage"/>
+            <property name="ignoreComments" value="true"/>
+            <property name="format" value="\b(\w+)\s*==\s*null\s*\?\s*null\s*:\s*\w*[Aa]ssembler(?:\(\))?\.to\w+\(\1\)"/>
+            <property name="message" value="MapStruct 转换遇到 null 直接返回 null，调用前不判空"/>
+        </module>
+        <module name="RegexpSinglelineJava">
+            <property name="id" value="utilityUsage"/>
+            <property name="ignoreComments" value="true"/>
+            <property name="format" value="\b(\w+)\.isEmpty\(\)\s*\?\s*null\s*:\s*\1\.(?:getFirst\(\)|get\(0\))(?=\s*[;,)])"/>
+            <property name="message" value="可能为空的集合取第一个元素用 Guava Iterables.getFirst(list, null)"/>
+        </module>
+        <module name="RegexpSinglelineJava">
+            <property name="id" value="utilityUsage"/>
+            <property name="ignoreComments" value="true"/>
+            <property name="format" value="\.subList\(\s*\w+\s*,\s*Math\.min\("/>
+            <property name="message" value="按批处理列表用 Guava Lists.partition"/>
+        </module>
+        <module name="RegexpSinglelineJava">
+            <property name="id" value="utilityUsage"/>
+            <property name="ignoreComments" value="true"/>
+            <property name="format" value="\bUUID\.randomUUID\(\)\s*\.\s*toString\(\)"/>
+            <property name="message" value="UUID 字符串用 UuidUtils.uuid() 或 compactUuid()"/>
+        </module>
+        <module name="RegexpSinglelineJava">
+            <property name="id" value="utilityUsage"/>
+            <property name="ignoreComments" value="true"/>
+            <property name="format" value="while\s*\(.*\.getCause\(\)\s*!=\s*null"/>
+            <property name="message" value="取异常根因用 lang3 ExceptionUtils.getRootCause"/>
+        </module>
+
+        <module name="RegexpSinglelineJava">
+            <property name="id" value="prodDiscipline"/>
+            <property name="ignoreComments" value="true"/>
+            <property name="format" value="\bSystem\.(?:out|err)\."/>
+            <property name="message" value="生产代码禁止使用 System.out / System.err，统一使用 @Slf4j 记录日志"/>
+        </module>
+        <module name="RegexpSinglelineJava">
+            <property name="id" value="prodDiscipline"/>
+            <property name="ignoreComments" value="true"/>
+            <property name="format" value="\.printStackTrace\(\s*\)"/>
+            <property name="message" value="生产代码禁止调用无参 printStackTrace()，请使用 @Slf4j 记录异常"/>
+        </module>
+        <module name="RegexpSinglelineJava">
+            <property name="id" value="prodDiscipline"/>
+            <property name="ignoreComments" value="true"/>
+            <property name="format" value="\bserialVersionUID\s*=\s*-?[01]L\b"/>
+            <property name="message" value="serialVersionUID 禁止写 0L / 1L / -1L 占位值，请按类结构生成真实 long 值"/>
+        </module>
+        <module name="RegexpSinglelineJava">
+            <property name="id" value="prodDiscipline"/>
+            <property name="ignoreComments" value="true"/>
+            <property name="format" value="\bCollections\.empty(?:List|Set|Map)\s*\("/>
+            <property name="message" value="空集合请用 List.of()、Set.of() 或 Map.of()，不用 Collections.empty*"/>
+        </module>
+
+        <!-- 禁止行末注释，包括写在 }、) 或 ; 之后的注释，注释独立写在上一行 -->
+        <module name="TrailingComment">
+            <property name="format" value="^\s*$"/>
+        </module>
+
+        <!-- 数据字段和枚举常量必须有 Javadoc，构造器注入的依赖字段按下方规则豁免 -->
+        <module name="JavadocVariable">
+            <property name="tokens" value="VARIABLE_DEF,ENUM_CONSTANT_DEF"/>
+            <property name="accessModifiers" value="public,protected,package,private"/>
+        </module>
+
+        <!--
+          识别项目使用 Lombok 构造器注入的 Spring 组件
+          只豁免未初始化的非静态 final 引用字段；常量、已初始化字段、基本类型和 @Value 配置字段仍检查
+          普通 DTO、领域对象和嵌套数据类不因使用构造器或 final 字段而获得豁免
+        -->
+        <module name="SuppressionXpathSingleFilter">
+            <property name="checks" value="JavadocVariable"/>
+            <property name="query"
+                      value="//CLASS_DEF[
+                          (MODIFIERS/ANNOTATION/IDENT | MODIFIERS/ANNOTATION/DOT/IDENT)[
+                              @text='RequiredArgsConstructor' or @text='AllArgsConstructor'
+                          ]
+                          and (MODIFIERS/ANNOTATION/IDENT | MODIFIERS/ANNOTATION/DOT/IDENT)[
+                              @text='Component' or @text='Service' or @text='Repository'
+                              or @text='Controller' or @text='RestController'
+                              or @text='ControllerAdvice' or @text='RestControllerAdvice'
+                              or @text='Configuration' or @text='AutoConfiguration'
+                          ]
+                      ]/OBJBLOCK/VARIABLE_DEF[
+                          MODIFIERS/FINAL and not(MODIFIERS/LITERAL_STATIC)
+                          and not(ASSIGN) and (TYPE/IDENT or TYPE/DOT)
+                          and not((MODIFIERS/ANNOTATION/IDENT | MODIFIERS/ANNOTATION/DOT/IDENT)[@text='Value'])
+                      ]/descendant-or-self::node()"/>
+        </module>
+
+        <!-- 测试中显式声明的替身和待测对象属于依赖装配，测试数据和状态字段仍检查 -->
+        <module name="SuppressionXpathSingleFilter">
+            <property name="checks" value="JavadocVariable"/>
+            <property name="files" value="[\\/]src[\\/](?:test|assemblyTest)[\\/]"/>
+            <property name="query"
+                      value="//VARIABLE_DEF[
+                          not(MODIFIERS/LITERAL_STATIC)
+                          and (MODIFIERS/ANNOTATION/IDENT | MODIFIERS/ANNOTATION/DOT/IDENT)[
+                              @text='Mock' or @text='Spy' or @text='InjectMocks'
+                              or @text='MockBean' or @text='SpyBean'
+                              or @text='MockitoBean' or @text='MockitoSpyBean'
+                          ]
+                      ]/descendant-or-self::node()"/>
+        </module>
+
+        <!-- 所有可见性的 record 都必须有 Javadoc，并逐项说明组件含义 -->
+        <module name="MissingJavadocType">
+            <property name="tokens" value="RECORD_DEF"/>
+            <property name="scope" value="private"/>
+        </module>
+        <module name="JavadocType">
+            <property name="tokens" value="RECORD_DEF"/>
+            <property name="allowMissingParamTags" value="false"/>
+            <property name="scope" value="private"/>
+        </module>
+
+        <!-- record 和方法的 @param 标签必须包含说明文字 -->
+        <module name="NonEmptyAtclauseDescription">
+            <property name="javadocTokens" value="PARAM_BLOCK_TAG"/>
+        </module>
+
+        <!--
+          Javadoc 标签顺序：@param → @return → @throws → @exception → @deprecated → @see → @author → @since
+        -->
+        <module name="AtclauseOrder">
+            <property name="tagOrder" value="@param, @return, @throws, @exception, @deprecated, @see, @author, @since"/>
+            <property name="target"
+                      value="INTERFACE_DEF, CLASS_DEF, ENUM_DEF, ANNOTATION_DEF, RECORD_DEF, METHOD_DEF, CTOR_DEF"/>
+        </module>
+
+        <!--
+          类/接口/枚举/Record 级别 Javadoc 检查：
+          强制要求 @author 标签
+        -->
+        <module name="JavadocType">
+            <property name="scope" value="public"/>
+            <property name="authorFormat" value="\S"/>
+            <property name="allowMissingParamTags" value="true"/>
+        </module>
+
+        <!--
+          类和方法级别：强制要求 @since 标签，格式为“版本号 - 编写日期”，如 1.0.0 - 2026-01-10
+        -->
+        <module name="WriteTag">
+            <property name="tag" value="@since"/>
+            <property name="tagFormat" value="^\d+\.\d+\.\d+ - \d{4}-\d{2}-\d{2}$"/>
+            <property name="severity" value="error"/>
+            <property name="tokens"
+                      value="INTERFACE_DEF, CLASS_DEF, ENUM_DEF, ANNOTATION_DEF, RECORD_DEF, METHOD_DEF"/>
+        </module>
+
+        <!--
+          方法级别：强制要求 @author 标签
+        -->
+        <module name="WriteTag">
+            <property name="tag" value="@author"/>
+            <property name="tagFormat" value="\S"/>
+            <property name="severity" value="error"/>
+            <property name="tokens" value="METHOD_DEF"/>
+        </module>
+
+        <!--
+          public 方法级别 Javadoc 检查：
+          写了 Javadoc 就要求 @param / @return 标签完整
+          @Override 方法继承父类语义，放行
+        -->
+        <!-- 测试夹具的非公开辅助方法由测试名与断言说明；已有 Javadoc 仍须参数完整 -->
+        <module name="SuppressionXpathSingleFilter">
+            <property name="checks" value="MissingJavadocMethod"/>
+            <property name="files" value="[\\/]src[\\/](?:test|assemblyTest)[\\/]"/>
+            <property name="query" value="//METHOD_DEF[not(MODIFIERS/LITERAL_PUBLIC)] | //CTOR_DEF[not(MODIFIERS/LITERAL_PUBLIC)]"/>
+        </module>
+        <!-- 紧凑构造器复用 record 组件文档；类型规则仍检查全部组件参数 -->
+        <module name="SuppressionXpathSingleFilter">
+            <property name="checks" value="JavadocMethod"/>
+            <property name="query" value="//COMPACT_CTOR_DEF"/>
+        </module>
+        <!-- 工具类禁止实例化的私有无参构造器不需要重复说明 -->
+        <module name="SuppressionXpathSingleFilter">
+            <property name="checks" value="MissingJavadocMethod"/>
+            <property name="query" value="//CTOR_DEF[MODIFIERS/LITERAL_PRIVATE and not(PARAMETERS/PARAMETER_DEF)]"/>
+        </module>
+        <module name="JavadocMethod">
+            <property name="accessModifiers" value="public, protected, package, private"/>
+            <property name="allowMissingParamTags" value="false"/>
+            <property name="allowMissingReturnTag" value="false"/>
+            <property name="validateThrows" value="false"/>
+            <property name="allowedAnnotations" value="Override"/>
+        </module>
+
+        <!--
+          生产方法的业务、校验与转换语义均需 Javadoc；测试入口按框架注解豁免
+          排除 @Override 方法、@Bean 方法、getter/setter
+        -->
+        <module name="MissingJavadocMethod">
+            <property name="scope" value="private"/>
+            <property name="allowMissingPropertyJavadoc" value="true"/>
+            <property name="allowedAnnotations" value="Override, Bean, Test, ParameterizedTest, RepeatedTest, BeforeEach, AfterEach, BeforeAll, AfterAll, TestFactory"/>
+        </module>
+
+        <!--
+          强制 public 类/接口必须有 Javadoc
+        -->
+        <module name="MissingJavadocType">
+            <property name="tokens" value="CLASS_DEF,INTERFACE_DEF,ENUM_DEF,ANNOTATION_DEF"/>
+            <property name="scope" value="public"/>
+        </module>
+
+    </module>
+</module>

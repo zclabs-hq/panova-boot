@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="cn.zclabs.panova.modules.system.infrastructure.persistence.mapper.SysUserRoleMapper">
+    <!-- 分页查询拥有角色的用户，同时包含直接分配和通过岗位继承的角色；
+         sourceType 使用 role_user_source_type 字典：1-手动分配，2-岗位继承，见 RoleUserSourceType -->
+    <select id="selectAllocatedUsersPageByRoleId" resultType="cn.zclabs.panova.modules.system.controller.vo.role.SysRoleUserVO">
+        SELECT userId,
+               account,
+               realName,
+               email,
+               phone,
+               sourceType,
+               positionName
+        FROM (
+        SELECT u.id        AS userId,
+               u.account,
+               u.real_name AS realName,
+               u.email,
+               u.phone,
+               1           AS sourceType,
+               NULL        AS positionName
+        FROM sys_user u
+                 INNER JOIN sys_user_role ur ON u.id = ur.user_id
+        WHERE ur.role_id = #{roleId}
+          AND u.deleted = 0
+          AND ur.deleted = 0
+        <if test="platformContext">
+            AND ur.tenant_id IS NULL
+        </if>
+
+        UNION ALL
+
+        SELECT DISTINCT u.id        AS userId,
+                        u.account,
+                        u.real_name AS realName,
+                        u.email,
+                        u.phone,
+                        2           AS sourceType,
+                        p.name      AS positionName
+        FROM sys_user u
+                 INNER JOIN sys_user_position up ON u.id = up.user_id
+                 INNER JOIN sys_position p ON up.position_id = p.id
+                 INNER JOIN sys_position_role pr ON p.id = pr.position_id
+                 LEFT JOIN sys_dept d ON d.id = up.dept_id AND d.deleted = 0
+        WHERE pr.role_id = #{roleId}
+          AND u.deleted = 0
+          AND up.deleted = 0
+          AND p.deleted = 0
+          AND p.status = 1
+          AND (d.id IS NULL OR d.status = 1)
+          AND pr.deleted = 0
+        <if test="platformContext">
+            AND up.tenant_id IS NULL
+            AND p.tenant_id IS NULL
+            AND pr.tenant_id IS NULL
+        </if>
+        ) t
+        <where>
+            <if test="keyword != null and keyword != ''">
+                (t.account LIKE #{keyword} ESCAPE '\'
+                    OR t.realName LIKE #{keyword} ESCAPE '\')
+            </if>
+        </where>
+        ORDER BY userId
+    </select>
+
+    <!-- 直接绑定了指定平台角色的用户；显式限定 tenant_id IS NULL，平台身份下租户拦截器不追加条件 -->
+    <select id="selectPlatformUserIdsByRoleCode" resultType="java.lang.Long">
+        SELECT DISTINCT ur.user_id
+        FROM sys_user_role ur
+                 INNER JOIN sys_role r ON r.id = ur.role_id
+        WHERE r.code = #{roleCode}
+          AND r.tenant_id IS NULL
+          AND r.status = 1
+          AND r.deleted = 0
+          AND ur.tenant_id IS NULL
+          AND ur.deleted = 0
+        ORDER BY ur.user_id
+    </select>
+</mapper>

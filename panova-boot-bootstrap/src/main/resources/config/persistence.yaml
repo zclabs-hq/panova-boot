@@ -1,0 +1,43 @@
+# 持久层：数据库迁移、连接属性、MyBatis-Plus 和租户隔离
+spring:
+    # Flyway 数据库迁移：V 脚本按版本执行一次，R 脚本在内容变化后重新执行
+    flyway:
+        # 应用启动时执行迁移
+        enabled: true
+        # 迁移脚本目录，多个位置用逗号分隔
+        locations: classpath:db/migration
+        # schema 中已有表、但没有 Flyway 历史表时，自动建立基线
+        baseline-on-migrate: true
+        # 基线版本；建立基线后只执行版本号更高的 V 脚本
+        baseline-version: "0"
+        # 迁移前核对脚本与历史记录；已执行的 V 脚本不能修改，变更要新增脚本
+        validate-on-migrate: true
+    datasource:
+        hikari:
+            # 传给 PostgreSQL JDBC 驱动的连接属性
+            data-source-properties:
+                # 连接的 application_name，便于在 pg_stat_activity 中识别本应用
+                ApplicationName: panova-boot
+                # 把批量插入改写为多值 INSERT，日志异步写入依赖这一项
+                reWriteBatchedInserts: true
+
+# MyBatis-Plus
+mybatis-plus:
+    # Mapper XML 位置，业务模块共用默认的 SqlSessionFactory；插件的 XML 在插件启用后追加
+    mapper-locations:
+        - classpath*:mapper/**/*.xml
+    configuration:
+        # 下划线列名映射为驼峰属性，例如 created_at -> createdAt
+        map-underscore-to-camel-case: true
+    global-config:
+        # 不输出 MyBatis-Plus 启动横幅
+        banner: false
+        db-config:
+            # 默认由项目注册的 IdentifierGenerator 生成雪花主键，@TableId 可以单独指定策略
+            id-type: assign_id
+            # 逻辑删除字段对应的 Java 属性名，须与实体映射和数据库列一致
+            logic-delete-field: deleted
+            # 已删除记录的字段值，实体上的 @TableLogic 可以覆盖
+            logic-delete-value: 1
+            # 未删除记录的字段值，生成查询时据此过滤掉已删除的记录
+            logic-not-delete-value: 0

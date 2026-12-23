@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+    PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+    "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="cn.zclabs.panova.modules.system.infrastructure.persistence.mapper.SysMessageMapper">
+
+    <!-- 消息按业务键去重，持锁到查重和写入所在的事务结束 -->
+    <select id="selectBizKeyLock" resultType="int" flushCache="true" useCache="false">
+        SELECT 1 FROM (SELECT pg_advisory_xact_lock(hashtextextended(#{key}, 0))) AS locked
+    </select>
+
+    <!-- 跳过其他工作线程锁定的记录，并重新领取超时的准备中记录 -->
+    <select id="updateClaimDue" resultType="cn.zclabs.panova.modules.system.infrastructure.persistence.dataobject.SysMessageDO"
+        affectData="true" flushCache="true" useCache="false">
+        UPDATE sys_message
+        SET status = 'PREPARING', updated_at = NOW()
+        WHERE id IN (
+            SELECT id FROM sys_message
+            WHERE deleted = 0
+              AND ((status IN ('PENDING', 'SCHEDULED') AND send_at &lt;= NOW())
+                OR (status = 'PREPARING' AND updated_at &lt; NOW() - make_interval(secs =&gt; #{staleSeconds})))
+            ORDER BY send_at, id
+            LIMIT #{limit}
+            FOR UPDATE SKIP LOCKED
+        )
+        RETURNING id, tenant_id, updated_at
+    </select>
+
+    <select id="selectClaimed" resultType="cn.zclabs.panova.modules.system.infrastructure.persistence.dataobject.SysMessageDO"
+        flushCache="true" useCache="false">
+        SELECT *
+        FROM sys_message
+        WHERE id = #{id} AND deleted = 0 AND status = 'PREPARING'
+        FOR UPDATE
+    </select>
+
+    <select id="selectLock" resultType="long" flushCache="true" useCache="false">
+        SELECT id
+        FROM sys_message
+        WHERE id = #{id}
+        FOR UPDATE
+    </select>
+
+    <!-- 按投递明细重算父消息的计数与状态，公告的个人站内记录不计入投递汇总 -->
+    <update id="updateSummary">
+        UPDATE sys_message m
+        SET success_count = s.succeeded,
+            failed_count = s.failed,
+            sent_at = GREATEST(m.sent_at, s.sent_at),
+            status = CASE WHEN s.active &gt; 0 THEN 'PROCESSING'
+                WHEN s.succeeded = 0 THEN 'FAILED'
+                WHEN s.failed = 0 THEN 'COMPLETED'
+                ELSE 'PARTIAL_FAILED' END,
+            updated_at = NOW()
+        FROM (SELECT COUNT(*) AS total,
+                     COUNT(*) FILTER (WHERE status IN ('PENDING', 'SENDING')) AS active,
+                     COUNT(*) FILTER (WHERE status = 'SUCCEEDED') AS succeeded,
+                     COUNT(*) FILTER (WHERE status = 'FAILED') AS failed,
+                     MAX(sent_at) FILTER (WHERE status = 'SUCCEEDED') AS sent_at
+              FROM sys_message_delivery
+              WHERE message_id = #{id} AND NOT (source_type = 'ANNOUNCEMENT' AND channel = 'IN_APP')) s
+        WHERE m.id = #{id} AND m.status NOT IN ('SCHEDULED', 'PENDING', 'PREPARING', 'CANCELED') AND s.total &gt; 0
+    </update>
+
+</mapper>

@@ -1,0 +1,69 @@
+# Web 层：运维端点、接口文档和上传请求大小
+# 生产环境在 application-prod.yaml 中只开放 health 端点，并关闭接口文档
+
+# 前端同源部署或使用 Vite 代理时可留空
+panova:
+    web:
+        cors:
+            # 匹配这些来源模式的跨域请求可以携带凭证，多个模式用逗号分隔
+            # 留空时不注册 MVC 的 CORS 映射，跨源直连时填写前端来源，例如 http://localhost:3200
+            allowed-origins: ${PANOVA_WEB_CORS_ALLOWED_ORIGINS:}
+
+# Actuator 运维端点
+management:
+    endpoints:
+        web:
+            exposure:
+                # 通过 HTTP 开放的端点，多个值用逗号分隔；能否访问由安全配置决定
+                include: health, info
+    endpoint:
+        health:
+            # 健康详情的显示范围：never 不显示，when-authorized 只向已授权用户显示，always 始终显示
+            # 是否已授权由 Actuator 的安全上下文判断，业务的 Sa-Token 登录态不算在内
+            show-details: when-authorized
+
+# SpringDoc OpenAPI 文档
+springdoc:
+    swagger-ui:
+        # Swagger UI 入口；设置了 context-path 时，访问地址要加上应用路径前缀
+        path: /swagger-ui.html
+        # 接口标签按名称字母顺序排列
+        tags-sorter: alpha
+        # 同一标签下的接口按路径字母顺序排列
+        operations-sorter: alpha
+        # 不加载 Swagger 自带的示例文档地址
+        disable-swagger-default-url: true
+    api-docs:
+        # OpenAPI JSON 文档的基础路径，分组文档在这个路径后追加分组名
+        path: /v3/api-docs
+    # 接口分组：分组名不能重复，接口要同时匹配路径和包名才归入该组；分组只影响文档展示，不影响访问权限
+    # paths-to-match 和 packages-to-scan 都是列表，可以追加多项
+    group-configs:
+        -   group: 系统管理
+            # 匹配所有路径，由包名决定接口归属
+            paths-to-match:
+                - /**
+            # 扫描该包及其子包下的 Controller
+            packages-to-scan:
+                - cn.zclabs.panova.modules.system.controller
+        -   group: 销售管理
+            paths-to-match:
+                - /**
+            packages-to-scan:
+                - cn.zclabs.panova.modules.sales.controller
+        -   group: 日志中心
+            paths-to-match:
+                - /**
+            packages-to-scan:
+                - cn.zclabs.panova.modules.log.controller
+
+# 上传请求的大小上限；上传大小、扩展名、分享期限和缩略图开关等业务规则在系统设置 system.file_upload 中维护
+spring:
+    servlet:
+        multipart:
+            # 单个文件的大小上限，默认 1 GiB；不能小于系统设置里的上传上限（设置项最大 1024 MiB）
+            max-file-size: ${PANOVA_FILE_MAX_SIZE:1073741824}
+            # 整个请求的大小上限，比单个文件上限多 1 MiB，留给表单字段等内容
+            max-request-size: ${PANOVA_FILE_MAX_REQUEST_SIZE:1074790400}
+            # 上传内容不在内存中缓存，直接写入临时文件
+            file-size-threshold: 0

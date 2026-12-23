@@ -1,0 +1,141 @@
+# 依赖版本目录
+#
+# 子模块通过 libs.xxx 引用依赖，版本号集中在本文件维护
+# 未写 version 的条目由 Spring Boot BOM 约束（根 build.gradle.kts 已导入），不在这里覆盖 BOM 版本；
+# BOM 未管理的库在 [versions] 声明版本号，library 通过 version.ref 引用
+# 所有 Java 模块共用的 Lombok、Spring Boot 测试依赖由根 build.gradle.kts 统一添加，模块里不再重复声明
+# 分组保持不变，组内条目按键名字母顺序排列，条目的说明注释跟随条目移动
+
+[versions]
+# 构建环境与 Gradle 插件
+ben-manes-versions = "0.67.0"
+checkstyle = "14.5.0"
+java = "25"
+spotless = "8.12.0"
+spring-boot = "4.2.1"
+spring-dependency-management = "1.1.7"
+
+# 第三方库（BOM 未管理）
+# 阿里云短信官方 SDK（Tea），消息中心短信插件使用
+aliyun-dysmsapi = "5.1.0"
+# 登录人机验证（ALTCHA v2 工作量证明协议），升级前需重新审计源码与算法兼容
+altcha = "2.1.1"
+archunit = "1.5.1"
+aws-sdk = "2.61.4"
+# 覆盖 aliyun-dysmsapi 传递引入的 1.78.1，修复 CVE-2026-5598 等高危漏洞
+bcprov-jdk18on = "1.87"
+# 覆盖 Spring Boot 4.2.0 BOM 的 1.22.1，修复 CVE-2026-119078，并与 docx4j 请求的 1.23.0 对齐
+commons-codec = "1.23.0"
+docx4j = "17.3.9"
+fesod = "2.1.0-incubating"
+handlebars = "4.6.1"
+guava = "33.8.0-jre"
+# 测试用 H2（显式固定版本，不依赖 BOM 隐式解析）
+h2 = "2.5.252"
+ip2region = "3.3.8"
+jetbrains-annotations = "26.1.0"
+lombok-mapstruct-binding = "0.2.0"
+mapstruct = "1.6.3"
+mybatis-plus = "3.5.19"
+# ALTCHA 运行时依赖的 JSON 解析库；altcha 自身声明 20240303，这里锁定到新的修复版本
+org-json = "20261213"
+# 邮件模板正文的 HTML 白名单清洗
+owasp-html-sanitizer = "20261110.1"
+sa-token = "1.46.0"
+springdoc = "3.3.0"
+# 与 springdoc 3.2.0 依赖的 swagger-core 版本保持一致
+swagger-annotations = "2.2.56"
+# 登录行为验证码（tianai：滑块、旋转、拼接、文字点选），只用核心包，升级前需重新审计源码
+tianai-captcha = "1.5.6"
+# 服务端缩略图读取 WebP，JDK ImageIO 不自带该格式
+twelvemonkeys = "3.15.3"
+
+[libraries]
+# ---------- Spring Boot BOM 管理（不写版本） ----------
+# Spring Boot Starter
+# 插件只用自动装配注解（@AutoConfiguration、@ConditionalOnProperty、@ConfigurationProperties）
+spring-boot-autoconfigure = { module = "org.springframework.boot:spring-boot-autoconfigure" }
+spring-boot-configuration-processor = { module = "org.springframework.boot:spring-boot-configuration-processor" }
+spring-boot-starter-actuator = { module = "org.springframework.boot:spring-boot-starter-actuator" }
+spring-boot-starter-aspectj = { module = "org.springframework.boot:spring-boot-starter-aspectj" }
+spring-boot-starter-data-redis = { module = "org.springframework.boot:spring-boot-starter-data-redis" }
+spring-boot-starter-flyway = { module = "org.springframework.boot:spring-boot-starter-flyway" }
+spring-boot-starter-jdbc = { module = "org.springframework.boot:spring-boot-starter-jdbc" }
+spring-boot-starter-restclient = { module = "org.springframework.boot:spring-boot-starter-restclient" }
+spring-boot-starter-test = { module = "org.springframework.boot:spring-boot-starter-test" }
+spring-boot-starter-validation = { module = "org.springframework.boot:spring-boot-starter-validation" }
+spring-boot-starter-webmvc = { module = "org.springframework.boot:spring-boot-starter-webmvc" }
+spring-security-crypto = { module = "org.springframework.security:spring-security-crypto" }
+
+# 数据库
+flyway-database-postgresql = { module = "org.flywaydb:flyway-database-postgresql" }
+postgresql = { module = "org.postgresql:postgresql" }
+
+# 纯基础层使用的 API 与 JSON 实现
+# 消息中心 SMTP 插件直接使用 Jakarta Mail，分阶段判断请求是否已经发出
+angus-mail = { module = "org.eclipse.angus:angus-mail" }
+jackson-annotations = { module = "com.fasterxml.jackson.core:jackson-annotations" }
+jackson-databind = { module = "tools.jackson.core:jackson-databind" }
+jakarta-validation-api = { module = "jakarta.validation:jakarta.validation-api" }
+slf4j-api = { module = "org.slf4j:slf4j-api" }
+
+# 工具库
+caffeine = { module = "com.github.ben-manes.caffeine:caffeine" }
+commons-lang3 = { module = "org.apache.commons:commons-lang3" }
+commons-pool2 = { module = "org.apache.commons:commons-pool2" }
+junit-platform-launcher = { module = "org.junit.platform:junit-platform-launcher" }
+lombok = { module = "org.projectlombok:lombok" }
+
+# ---------- 显式版本 ----------
+# MyBatis-Plus
+mybatis-plus-jsqlparser = { module = "com.baomidou:mybatis-plus-jsqlparser", version.ref = "mybatis-plus" }
+mybatis-plus-spring-boot4-starter = { module = "com.baomidou:mybatis-plus-spring-boot4-starter", version.ref = "mybatis-plus" }
+
+# springdoc 接口文档
+springdoc-openapi-starter-webmvc-ui = { module = "org.springdoc:springdoc-openapi-starter-webmvc-ui", version.ref = "springdoc" }
+swagger-annotations-jakarta = { module = "io.swagger.core.v3:swagger-annotations-jakarta", version.ref = "swagger-annotations" }
+
+# Sa-Token 认证鉴权
+sa-token-jwt = { module = "cn.dev33:sa-token-jwt", version.ref = "sa-token" }
+sa-token-redis-template = { module = "cn.dev33:sa-token-redis-template", version.ref = "sa-token" }
+sa-token-spring-boot4-starter = { module = "cn.dev33:sa-token-spring-boot4-starter", version.ref = "sa-token" }
+
+# 单据原件生成
+docx4j-jaxb-reference-impl = { module = "org.docx4j:docx4j-JAXB-ReferenceImpl", version.ref = "docx4j" }
+fesod-sheet = { module = "org.apache.fesod:fesod-sheet", version.ref = "fesod" }
+handlebars = { module = "com.github.jknack:handlebars", version.ref = "handlebars" }
+
+# MapStruct 对象映射
+lombok-mapstruct-binding = { module = "org.projectlombok:lombok-mapstruct-binding", version.ref = "lombok-mapstruct-binding" }
+mapstruct = { module = "org.mapstruct:mapstruct", version.ref = "mapstruct" }
+mapstruct-processor = { module = "org.mapstruct:mapstruct-processor", version.ref = "mapstruct" }
+
+# 工具库
+guava = { module = "com.google.guava:guava", version.ref = "guava" }
+jetbrains-annotations = { module = "org.jetbrains:annotations", version.ref = "jetbrains-annotations" }
+
+# 插件实现：IP 归属地、对象存储、短信
+aliyun-dysmsapi = { module = "com.aliyun:dysmsapi20170525", version.ref = "aliyun-dysmsapi" }
+aws-s3 = { module = "software.amazon.awssdk:s3", version.ref = "aws-sdk" }
+aws-url-connection-client = { module = "software.amazon.awssdk:url-connection-client", version.ref = "aws-sdk" }
+ip2region = { module = "org.lionsoul:ip2region", version.ref = "ip2region" }
+twelvemonkeys-imageio-webp = { module = "com.twelvemonkeys.imageio:imageio-webp", version.ref = "twelvemonkeys" }
+
+# 邮件模板正文清洗
+owasp-html-sanitizer = { module = "com.googlecode.owasp-java-html-sanitizer:owasp-java-html-sanitizer", version.ref = "owasp-html-sanitizer" }
+
+# 登录验证码：ALTCHA 工作量证明、tianai 行为验证码（Bean 自行装配，不引入 starter）
+altcha = { module = "org.altcha:altcha", version.ref = "altcha" }
+org-json = { module = "org.json:json", version.ref = "org-json" }
+tianai-captcha = { module = "cloud.tianai.captcha:tianai-captcha", version.ref = "tianai-captcha" }
+
+# 测试
+# 架构规则测试（手工触发 ./gradlew archTest，不随常规 test 执行）
+archunit-junit5 = { module = "com.tngtech.archunit:archunit-junit5", version.ref = "archunit" }
+h2 = { module = "com.h2database:h2", version.ref = "h2" }
+
+[plugins]
+ben-manes-versions = { id = "io.github.ben-manes.versions", version.ref = "ben-manes-versions" }
+spotless = { id = "com.diffplug.spotless", version.ref = "spotless" }
+spring-boot = { id = "org.springframework.boot", version.ref = "spring-boot" }
+spring-dependency-management = { id = "io.spring.dependency-management", version.ref = "spring-dependency-management" }

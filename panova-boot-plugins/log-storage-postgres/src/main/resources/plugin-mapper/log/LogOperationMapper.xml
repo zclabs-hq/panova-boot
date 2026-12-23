@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="cn.zclabs.panova.plugins.log.storage.postgres.persistence.mapper.LogOperationMapper">
+    <!-- 直接修改没有触发器上下文，租户为空；调用方已按行主键确认单据归属，因此租户为空的行也并入 -->
+    <select id="selectBizTimelinePage"
+            resultType="cn.zclabs.panova.plugins.log.storage.postgres.persistence.dataobject.LogOperationTimelineDO">
+        SELECT t.* FROM (
+            SELECT o.id, FALSE AS direct_change, o.operation_type, o.source, o.content, o.reason,
+                   o.occurred_at, o.recorded_at, o.actor_name,
+                   o.context -&gt;&gt; 'effective_user_name' AS effective_user_name, o.trace_id,
+                   o.extra::text AS extra, NULL::text AS changes, NULL::text AS table_name
+            FROM log_operation o
+            WHERE o.biz_id = #{bizId}
+              AND o.recorded_at &gt;= #{start} AND o.recorded_at &lt; #{end}
+            <if test="tenantId != null">
+              AND o.tenant_id = #{tenantId}
+            </if>
+            <if test="operationTypes != null and operationTypes.size() > 0">
+              AND o.operation_type IN
+              <foreach collection="operationTypes" item="type" open="(" separator="," close=")">#{type}</foreach>
+            </if>
+            <if test="changeKinds != null and changeKinds.size() > 0">
+            UNION ALL
+            SELECT c.id, TRUE AS direct_change,
+                   CASE c.change_kind WHEN 'INSERT' THEN 'CREATE' WHEN 'DELETE' THEN 'DELETE' ELSE 'UPDATE' END
+                       AS operation_type,
+                   c.source, NULL::text AS content, NULL::text AS reason,
+                   c.occurred_at, c.recorded_at, c.actor_name, NULL::text AS effective_user_name, c.trace_id,
+                   '{}'::text AS extra, c.changes::text AS changes, c.table_name AS table_name
+            FROM log_data_change c
+            WHERE c.row_id = #{bizId} AND c.source = 'DATABASE'
+              AND c.recorded_at &gt;= #{start} AND c.recorded_at &lt; #{end}
+              AND c.change_kind IN
+              <foreach collection="changeKinds" item="kind" open="(" separator="," close=")">#{kind}</foreach>
+            <if test="tenantId != null">
+              AND (c.tenant_id IS NULL OR c.tenant_id = #{tenantId})
+            </if>
+            </if>
+        ) t
+        ORDER BY t.recorded_at DESC, t.id DESC
+    </select>
+</mapper>

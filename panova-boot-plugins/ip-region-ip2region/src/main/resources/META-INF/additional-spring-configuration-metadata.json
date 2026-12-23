@@ -1,0 +1,11 @@
+{
+  "properties": [
+    {
+      "name": "panova.plugins.ip-region-ip2region.enabled",
+      "type": "java.lang.Boolean",
+      "description": "启用 ip2region IP 归属地查询。关闭后返回空归属地并保留原始 IP，修改后重启生效.",
+      "sourceType": "cn.zclabs.panova.plugins.ip.region.ip2region.Ip2regionAutoConfiguration",
+      "defaultValue": false
+    }
+  ]
+}

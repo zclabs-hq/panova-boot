@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+    PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+    "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="cn.zclabs.panova.infrastructure.datascope.write.persistence.DataScopeRowCountMapper">
+
+    <!--
+      表名和主键列来自注册的资源元数据，MapperDataScopeRowCounter 在调用前逐段校验标识符
+      主键值通过 JDBC 数组参数传入，事务提交前按租户和数据权限复查写入结果
+    -->
+    <select id="countByIds" resultType="long">
+        SELECT COUNT(*)
+        FROM ${table}
+        WHERE ${keyColumn} = ANY(#{ids,jdbcType=ARRAY,typeHandler=org.apache.ibatis.type.ArrayTypeHandler})
+    </select>
+
+</mapper>

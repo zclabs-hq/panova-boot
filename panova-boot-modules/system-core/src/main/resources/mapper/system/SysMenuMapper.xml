@@ -1,0 +1,110 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="cn.zclabs.panova.modules.system.infrastructure.persistence.mapper.SysMenuMapper">
+    <sql id="menuColumns">
+        m.id,
+        m.parent_id,
+        m.name,
+        m.group_label,
+        m.type,
+        m.i18n_key,
+        m.route_name,
+        m.route_path,
+        m.component,
+        m.icon,
+        m.visible,
+        m.keep_alive,
+        m.link_url,
+        m.iframe_url,
+        m.permission,
+        m.sort,
+        m.status,
+        m.menu_domains,
+        m.plugin_id,
+        m.created_at,
+        m.created_by,
+        m.created_by_name,
+        m.updated_at,
+        m.updated_by,
+        m.updated_by_name,
+        m.version
+    </sql>
+
+    <!-- 查询用户有权限的菜单：如果上级菜单被禁用，它下面的菜单都不返回；最后补齐构建菜单树所需的上级目录 -->
+    <select id="selectListByUserId" resultType="cn.zclabs.panova.modules.system.infrastructure.persistence.dataobject.SysMenuDO">
+        WITH RECURSIVE
+            cte_live AS (
+                -- 从顶层菜单开始，只保留已启用的菜单
+                SELECT id, parent_id
+                FROM sys_menu
+                WHERE parent_id = 0
+                  AND status = 1
+                  AND deleted = 0
+
+                UNION
+
+                -- 继续向下查找已启用的子菜单；父级禁用时，整条下级菜单都不展示
+                SELECT c.id, c.parent_id
+                FROM sys_menu c
+                         INNER JOIN cte_live p ON c.parent_id = p.id
+                WHERE c.status = 1
+                  AND c.deleted = 0),
+        cte_user_roles AS (
+            -- 当前用户拥有的全部角色，包含手动分配和岗位继承两部分
+        <include refid="cn.zclabs.panova.modules.system.infrastructure.persistence.mapper.SysRoleMapper.roleIdsByUserId"/>
+        ),
+            cte_granted AS (
+                -- 先找出当前用户角色直接授权的菜单和按钮，并且这些菜单必须处于启用链路中
+                SELECT m.id, m.parent_id
+                FROM sys_menu m
+                WHERE m.id IN (SELECT id FROM cte_live)
+                  AND EXISTS (SELECT 1
+                              FROM sys_role_menu rm
+                              WHERE rm.menu_id = m.id
+                                AND rm.deleted = 0
+                                AND rm.role_id IN (SELECT role_id FROM cte_user_roles)
+                                AND EXISTS (SELECT 1
+                                            FROM sys_role r
+                                            WHERE r.id = rm.role_id
+                                              AND r.status = 1
+                                              AND r.deleted = 0))
+
+                UNION
+
+                -- 向上补齐父级目录，保证前端可以构建完整菜单树
+                SELECT p.id, p.parent_id
+                FROM sys_menu p
+                         INNER JOIN cte_granted g ON p.id = g.parent_id)
+        SELECT
+        <include refid="menuColumns"/>
+        FROM sys_menu m
+        WHERE m.id IN (SELECT id FROM cte_granted)
+        ORDER BY m.parent_id, m.sort
+    </select>
+
+    <!-- 查询全部启用菜单，供超级管理员使用：如果上级菜单被禁用，它下面的菜单都不返回；不按角色权限过滤 -->
+    <select id="selectAllEnabled" resultType="cn.zclabs.panova.modules.system.infrastructure.persistence.dataobject.SysMenuDO">
+        WITH RECURSIVE cte_live AS (
+            -- 从顶层菜单开始，只保留已启用的菜单
+            SELECT id, parent_id
+            FROM sys_menu
+            WHERE parent_id = 0
+              AND status = 1
+              AND deleted = 0
+
+            UNION
+
+            -- 继续向下查找已启用的子菜单；父级禁用时，整条下级菜单都不展示
+            SELECT c.id, c.parent_id
+            FROM sys_menu c
+                     INNER JOIN cte_live p ON c.parent_id = p.id
+            WHERE c.status = 1
+              AND c.deleted = 0)
+        SELECT
+        <include refid="menuColumns"/>
+        FROM sys_menu m
+        WHERE m.id IN (SELECT id FROM cte_live)
+        ORDER BY m.parent_id, m.sort
+    </select>
+
+</mapper>

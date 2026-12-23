@@ -1,0 +1,303 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="cn.zclabs.panova.modules.system.infrastructure.persistence.mapper.SysUserMapper">
+    <sql id="userColumns">
+        su.id,
+        su.account,
+        su.nickname,
+        su.real_name,
+        su.email,
+        su.phone,
+        su.avatar,
+        su.gender,
+        su.status,
+        su.last_login_ip,
+        su.last_login_time,
+        su.last_password_update_time,
+        su.password_change_required,
+        su.created_at,
+        su.created_by,
+        su.created_by_name,
+        su.updated_at,
+        su.updated_by,
+        su.updated_by_name,
+        su.version
+    </sql>
+
+    <!-- 账号管理和凭据保护按绑定关系判断，包含停用角色，排除默认角色 COMMON_USER -->
+    <sql id="platformRoleExists">
+        SELECT 1
+        FROM sys_user_role ur
+                 INNER JOIN sys_role r ON r.id = ur.role_id
+        WHERE ur.user_id = ${userRef}
+          AND ur.tenant_id IS NULL
+          AND r.tenant_id IS NULL
+          AND r.code &lt;&gt; #{baseRoleCode}
+          AND ur.deleted = 0
+          AND r.deleted = 0
+    </sql>
+
+    <!-- 进入平台和查询有效平台成员时，至少要有一个启用的特权平台角色 -->
+    <sql id="enabledPlatformRoleExists">
+        <include refid="cn.zclabs.panova.modules.system.infrastructure.persistence.mapper.SysUserMapper.platformRoleExists"/>
+        AND r.status = 1
+    </sql>
+
+    <!-- 普通条件与高级筛选以 AND 组合；先递归展开组织和部门范围，避免连接关系表后产生重复用户 -->
+    <select id="selectAdvancedPage" resultType="cn.zclabs.panova.modules.system.infrastructure.persistence.dataobject.SysUserDO">
+        <trim prefix="WITH RECURSIVE" suffixOverrides=",">
+            <if test="(query.unassigned == null or query.unassigned != 1) and query.orgId != null">
+                cte_descendant_org AS (SELECT so.id
+                                       FROM sys_org so
+                                       WHERE so.id = #{query.orgId}
+                                         AND so.deleted = 0
+                                       UNION ALL
+                                       SELECT child.id
+                                       FROM sys_org child
+                                                INNER JOIN cte_descendant_org parent ON parent.id = child.parent_id
+                                       WHERE child.deleted = 0),
+            </if>
+            <if test="query.deptId != null">
+                cte_descendant_dept AS (SELECT sd.id
+                                        FROM sys_dept sd
+                                        WHERE sd.id = #{query.deptId}
+                                          AND sd.deleted = 0
+                                        UNION ALL
+                                        SELECT child.id
+                                        FROM sys_dept child
+                                                 INNER JOIN cte_descendant_dept parent ON parent.id = child.parent_id
+                                        WHERE child.deleted = 0),
+            </if>
+        </trim>
+        SELECT
+        <include refid="userColumns"/>,
+        tu.status AS member_status
+        FROM sys_user su
+                 <!-- 显式限定当前租户成员，保留停用成员以支持重新启用 -->
+                 INNER JOIN sys_tenant_user tu
+                            ON tu.user_id = su.id
+                                AND tu.tenant_id = #{tenantId}
+                                AND tu.deleted = 0
+        WHERE su.deleted = 0
+        <if test="query.account != null and query.account.trim() != ''">
+            <bind name="accountLike" value="@cn.zclabs.panova.infrastructure.persistence.mybatis.sql.SqlLikeUtils@contains(query.account)"/>
+            AND su.account LIKE #{accountLike} ESCAPE '\'
+        </if>
+        <if test="query.realName != null and query.realName.trim() != ''">
+            <bind name="realNameLike" value="@cn.zclabs.panova.infrastructure.persistence.mybatis.sql.SqlLikeUtils@contains(query.realName)"/>
+            AND su.real_name LIKE #{realNameLike} ESCAPE '\'
+        </if>
+        <if test="query.phone != null and query.phone.trim() != ''">
+            AND su.phone = #{query.phone}
+        </if>
+        <if test="query.status != null">
+            AND su.status = #{query.status}
+        </if>
+        <if test="query.memberStatus != null">
+            AND tu.status = #{query.memberStatus}
+        </if>
+        <if test="query.unassigned != null and query.unassigned == 1">
+            AND NOT EXISTS (SELECT 1
+                            FROM sys_user_org suo
+                            WHERE suo.user_id = su.id
+                              AND suo.deleted = 0)
+        </if>
+        <if test="(query.unassigned == null or query.unassigned != 1) and query.orgId != null">
+            AND (
+                EXISTS (SELECT 1
+                        FROM sys_user_org suo
+                        WHERE suo.user_id = su.id
+                          AND suo.deleted = 0
+                          AND suo.org_id IN (SELECT id FROM cte_descendant_org))
+                    OR EXISTS (SELECT 1
+                               FROM sys_user_dept sud
+                                        INNER JOIN sys_dept sd ON sd.id = sud.dept_id
+                               WHERE sud.user_id = su.id
+                                 AND sud.deleted = 0
+                                 AND sd.deleted = 0
+                                 AND sd.org_id IN (SELECT id FROM cte_descendant_org))
+                )
+        </if>
+        <if test="query.deptId != null">
+            AND EXISTS (SELECT 1
+                        FROM sys_user_dept sud
+                        WHERE sud.user_id = su.id
+                          AND sud.deleted = 0
+                          AND sud.dept_id IN (SELECT id FROM cte_descendant_dept))
+        </if>
+        <if test="query.hasDepartment != null and query.hasDepartment == true">
+            AND EXISTS (SELECT 1
+                        FROM sys_user_dept sud
+                        WHERE sud.user_id = su.id
+                          AND sud.tenant_id = #{tenantId}
+                          AND sud.deleted = 0)
+        </if>
+        <if test="query.hasDepartment != null and query.hasDepartment == false">
+            AND NOT EXISTS (SELECT 1
+                            FROM sys_user_dept sud
+                            WHERE sud.user_id = su.id
+                              AND sud.tenant_id = #{tenantId}
+                              AND sud.deleted = 0)
+        </if>
+        ${filterSql.where}
+        ORDER BY ${filterSql.orderBy}
+    </select>
+
+    <!-- 按平台角色绑定判断平台用户，scope 选择平台用户或租户用户，不传时不限
+         joined_tenant_count 为活跃租户成员数，platform_role_flag 为平台角色标记，供列表显示对应操作 -->
+    <select id="selectPlatformAdvancedPage" resultType="cn.zclabs.panova.modules.system.infrastructure.persistence.dataobject.SysUserDO">
+        SELECT
+        <include refid="userColumns"/>,
+        (SELECT COUNT(1)
+         FROM sys_tenant_user tu
+         WHERE tu.user_id = su.id
+           AND tu.status = 1
+           AND tu.deleted = 0) AS joined_tenant_count,
+        EXISTS (<include refid="platformRoleExists">
+                    <property name="userRef" value="su.id"/>
+                </include>) AS platform_role_flag
+        FROM sys_user su
+        WHERE su.deleted = 0
+        <choose>
+            <when test="query.scope == @cn.zclabs.panova.modules.system.api.enums.PlatformRoleFilter@PLATFORM_USER">
+                AND EXISTS (<include refid="platformRoleExists">
+                                <property name="userRef" value="su.id"/>
+                            </include>)
+            </when>
+            <when test="query.scope == @cn.zclabs.panova.modules.system.api.enums.PlatformRoleFilter@TENANT_USER">
+                AND NOT EXISTS (<include refid="platformRoleExists">
+                                    <property name="userRef" value="su.id"/>
+                                </include>)
+            </when>
+        </choose>
+        <if test="query.account != null and query.account.trim() != ''">
+            <bind name="accountLike" value="@cn.zclabs.panova.infrastructure.persistence.mybatis.sql.SqlLikeUtils@contains(query.account)"/>
+            AND su.account LIKE #{accountLike} ESCAPE '\'
+        </if>
+        <if test="query.nickname != null and query.nickname.trim() != ''">
+            <bind name="nicknameLike" value="@cn.zclabs.panova.infrastructure.persistence.mybatis.sql.SqlLikeUtils@contains(query.nickname)"/>
+            AND su.nickname LIKE #{nicknameLike} ESCAPE '\'
+        </if>
+        <if test="query.realName != null and query.realName.trim() != ''">
+            <bind name="realNameLike" value="@cn.zclabs.panova.infrastructure.persistence.mybatis.sql.SqlLikeUtils@contains(query.realName)"/>
+            AND su.real_name LIKE #{realNameLike} ESCAPE '\'
+        </if>
+        <if test="query.phone != null and query.phone.trim() != ''">
+            AND su.phone = #{query.phone}
+        </if>
+        <if test="query.status != null">
+            AND su.status = #{query.status}
+        </if>
+        ${filterSql.where}
+        ORDER BY ${filterSql.orderBy}
+    </select>
+
+    <!-- 显式限定启用且未删除的用户；租户要求启用成员关系，平台要求有效平台角色 -->
+    <sql id="activeWorkspaceMember">
+        su.deleted = 0
+        AND su.status = 1
+        <choose>
+            <when test="tenantId != null">
+                AND EXISTS (SELECT 1
+                            FROM sys_tenant_user stu
+                            WHERE stu.user_id = su.id
+                              AND stu.tenant_id = #{tenantId}
+                              AND stu.status = 1
+                              AND stu.deleted = 0)
+            </when>
+            <otherwise>
+                AND EXISTS (<include refid="enabledPlatformRoleExists">
+                    <property name="userRef" value="su.id"/>
+                </include>)
+            </otherwise>
+        </choose>
+    </sql>
+
+    <!-- 在给定用户中筛出仍是工作区有效成员的 ID -->
+    <select id="selectActiveWorkspaceMemberIds" resultType="java.lang.Long">
+        SELECT su.id
+        FROM sys_user su
+        WHERE <include refid="activeWorkspaceMember"/>
+          AND su.id IN
+        <foreach collection="userIds" item="userId" open="(" separator="," close=")">
+            #{userId}
+        </foreach>
+    </select>
+
+    <!-- 共享账号包括其他租户的成员（含已停用成员）、持有平台角色的用户，以及本租户中受邀或由平台添加的成员
+         应用服务据此限制租户对全局凭据和登录方式的维护 -->
+    <select id="selectSharedAccountIds" resultType="java.lang.Long">
+        SELECT su.id
+        FROM sys_user su
+        WHERE su.id IN
+        <foreach collection="userIds" item="userId" open="(" separator="," close=")">
+            #{userId}
+        </foreach>
+          AND (EXISTS (SELECT 1
+                       FROM sys_tenant_user tu
+                       WHERE tu.user_id = su.id
+                         AND tu.tenant_id &lt;&gt; #{tenantId}
+                         AND tu.deleted = 0)
+            OR EXISTS (SELECT 1
+                       FROM sys_tenant_user tu
+                       WHERE tu.user_id = su.id
+                         AND tu.tenant_id = #{tenantId}
+                         AND tu.join_source &lt;&gt; 0
+                         AND tu.deleted = 0)
+            OR EXISTS (<include refid="platformRoleExists">
+                           <property name="userRef" value="su.id"/>
+                       </include>))
+    </select>
+
+    <!-- 工作区有效成员清单，作为直属上级候选；名称优先取真实姓名，其次昵称，最后账号 -->
+    <select id="selectActiveWorkspaceMembers"
+            resultType="cn.zclabs.panova.modules.system.controller.vo.user.SysUserContextVO$LeaderCandidate">
+        SELECT su.id,
+               su.account,
+               COALESCE(NULLIF(su.real_name, ''), NULLIF(su.nickname, ''), su.account) AS name
+        FROM sys_user su
+        WHERE <include refid="activeWorkspaceMember"/>
+        ORDER BY su.account ASC
+    </select>
+
+    <!-- 成员选项：名称使用与上方清单相同的取值规则，关键字同时匹配名称和账号 -->
+    <select id="selectMatchingWorkspaceMembers"
+            resultType="cn.zclabs.panova.modules.system.controller.vo.user.SysUserContextVO$LeaderCandidate">
+        SELECT su.id,
+               su.account,
+               COALESCE(NULLIF(su.real_name, ''), NULLIF(su.nickname, ''), su.account) AS name
+        FROM sys_user su
+        WHERE <include refid="activeWorkspaceMember"/>
+        <if test="keyword != null">
+            <bind name="keywordLike" value="@cn.zclabs.panova.infrastructure.persistence.mybatis.sql.SqlLikeUtils@contains(keyword)"/>
+            AND (COALESCE(NULLIF(su.real_name, ''), NULLIF(su.nickname, ''), su.account) ILIKE #{keywordLike} ESCAPE '\'
+                 OR su.account ILIKE #{keywordLike} ESCAPE '\')
+        </if>
+        <if test="excludeUserIds != null and !excludeUserIds.isEmpty()">
+            AND su.id NOT IN
+            <foreach collection="excludeUserIds" item="userId" open="(" separator="," close=")">
+                #{userId}
+            </foreach>
+        </if>
+        ORDER BY su.account ASC
+        LIMIT #{limit}
+    </select>
+
+    <!-- 按字段原子合并个人偏好，仅更新 updated_at，不参与乐观锁及实体整体更新 -->
+    <update id="updatePreferencesByMerge">
+        UPDATE sys_user
+        SET preferences = (COALESCE(preferences, '{}')::jsonb || #{patchJson}::jsonb)::text,
+            updated_at  = NOW()
+        WHERE id = #{id}
+          AND deleted = 0
+    </update>
+
+    <!-- 清空个人偏好覆盖，恢复完全继承租户/平台默认 -->
+    <update id="updatePreferencesToNull">
+        UPDATE sys_user
+        SET preferences = NULL,
+            updated_at  = NOW()
+        WHERE id = #{id}
+          AND deleted = 0
+    </update>
+</mapper>

@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="cn.zclabs.panova.modules.system.infrastructure.persistence.mapper.SysUserOrgMapper">
+    <!-- 查询用户与组织的关系，同时返回组织名称，并明确排除已删除记录和限定当前工作区 -->
+    <select id="selectVOListByUserId" resultType="cn.zclabs.panova.modules.system.controller.vo.user.org.SysUserOrgVO">
+        SELECT suo.id,
+               suo.user_id,
+               suo.org_id,
+               suo.primary_flag,
+               so.name AS org_name
+        FROM sys_user_org suo
+                 LEFT JOIN sys_org so ON so.id = suo.org_id AND so.deleted = 0
+        WHERE suo.user_id = #{userId}
+          AND suo.deleted = 0
+        <include refid="workspaceScope"/>
+    </select>
+
+    <!-- 登录摘要只保留启用且未删除的组织，停用组织不参与数据范围计算 -->
+    <select id="selectSnapshotRowsByUserId" resultType="cn.zclabs.panova.modules.system.controller.vo.user.org.SysUserOrgVO">
+        SELECT suo.id,
+               suo.user_id,
+               suo.org_id,
+               suo.primary_flag,
+               so.name AS org_name
+        FROM sys_user_org suo
+                 INNER JOIN sys_org so ON so.id = suo.org_id
+        WHERE suo.user_id = #{userId}
+          AND suo.deleted = 0
+          AND so.deleted = 0
+          AND so.status = 1
+        <include refid="workspaceScope"/>
+        ORDER BY so.sort ASC
+    </select>
+
+    <!-- 工作区范围：平台关系 tenant_id 为空，租户关系取指定租户；平台身份不追加统一租户条件，范围在此显式限定 -->
+    <sql id="workspaceScope">
+        <choose>
+            <when test="tenantId != null">AND suo.tenant_id = #{tenantId}</when>
+            <otherwise>AND suo.tenant_id IS NULL</otherwise>
+        </choose>
+    </sql>
+
+    <sql id="updateWorkspaceScope">
+        <choose>
+            <when test="tenantId != null">AND tenant_id = #{tenantId}</when>
+            <otherwise>AND tenant_id IS NULL</otherwise>
+        </choose>
+    </sql>
+
+    <select id="selectContextSummariesByUserId" resultType="cn.zclabs.panova.modules.system.controller.vo.user.SysUserContextVO$OrgSummary">
+        SELECT so.id,
+               so.name,
+               so.code,
+               suo.primary_flag
+        FROM sys_user_org suo
+                 INNER JOIN sys_org so ON so.id = suo.org_id AND so.deleted = 0 AND so.status = 1
+        WHERE suo.user_id = #{userId}
+          AND suo.deleted = 0
+        <include refid="workspaceScope"/>
+        ORDER BY suo.id ASC
+    </select>
+
+    <!-- 切换主组织第一步：仅取消其他原主组织标记 -->
+    <update id="updateClearPrimaryFlag">
+        UPDATE sys_user_org
+        SET primary_flag = 0
+        WHERE user_id = #{userId}
+          AND org_id &lt;&gt; #{orgId}
+          AND primary_flag = 1
+          AND deleted = 0
+        <include refid="updateWorkspaceScope"/>
+    </update>
+
+    <!-- 切换主组织第二步：仅将原非主组织的目标行标记为主组织 -->
+    <update id="updateSetPrimaryFlag">
+        UPDATE sys_user_org
+        SET primary_flag = 1
+        WHERE user_id = #{userId}
+          AND org_id = #{orgId}
+          AND primary_flag = 0
+          AND deleted = 0
+        <include refid="updateWorkspaceScope"/>
+    </update>
+</mapper>

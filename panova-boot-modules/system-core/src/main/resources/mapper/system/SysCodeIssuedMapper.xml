@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="cn.zclabs.panova.modules.system.infrastructure.persistence.mapper.SysCodeIssuedMapper">
+
+    <!-- RETURNING 在登记成功时返回编号，冲突时没有返回行；唯一约束为 NULLS NOT DISTINCT，平台编号同样命中冲突 -->
+    <select id="insertIgnoreDuplicate" resultType="java.lang.String"
+        affectData="true" flushCache="true" useCache="false">
+        INSERT INTO sys_code_issued (id, tenant_id, rule_code, code_value, issued_at)
+        VALUES (#{id}, #{tenantId,jdbcType=BIGINT}, #{ruleCode}, #{codeValue}, NOW())
+        ON CONFLICT ON CONSTRAINT uk_sys_code_issued_code DO NOTHING
+        RETURNING code_value
+    </select>
+</mapper>

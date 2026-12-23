@@ -1,0 +1,201 @@
+Panova 源码许可协议 1.0
+Panova Source License, Version 1.0 (PSL-1.0)
+
+Copyright (c) 2026 ZCLabs (https://panova.zclabs.dev). All rights reserved.
+
+===============================================================================
+第一部分：中文文本（正本）
+===============================================================================
+
+1. 适用范围
+
+本协议适用于 Panova 软件著作权人（联系邮箱：license@zclabs.cn，以下统称“授权方”）依据本协议公开发布的 Panova 源代码、编译产物及配套文档（以下统称“本软件”）。本协议仅适用于随附或明确引用本协议发布的版本；此前已按其他开源许可证公开发布的历史版本，仍适用其发布时的许可证。单独声明许可的文件、第三方组件与第三方素材适用其各自的许可证。独立任务调度服务 panova-job-server 适用其随附的 GPL-3.0 许可证。商业功能插件及扩展套件适用其相应的商业授权条款。
+
+2. 个人学习与内部评估许可
+
+授权方免费授予你一项非排他、不可转让、不可再许可的权利，仅限以下用途：
+
+2.1 个人非商业学习：自然人可为个人非商业学习和技术研究，下载、阅读、构建、运行和调试本软件，在个人本地环境中进行学习性修改与实验，并可在代码托管平台向官方仓库提交问题反馈（Issue）或代码贡献（Pull Request）；但不得将修改版本或基于本软件源代码构建的项目公开分发、对外提供服务，或用于任何商业、雇主、团队或客户用途。
+
+2.2 内部非生产评估：企业、研发团队或其他组织可以在内部非生产测试环境中免费下载、构建和运行本软件，仅用于技术选型、功能验证与采购评估，不得用于生产环境、正式业务运营、内部正式办公系统或客户项目开发。
+
+2.3 基本条件：行使上述免费许可时，须完整保留本软件随附的所有版权、署名及许可声明。
+
+3. 须另行取得许可的用途
+
+除适用法律明确允许无需许可实施，或你已另行合法取得授权方许可外，以下用途均须事先取得授权方的商业或专项许可：
+
+3.1 商业、生产及组织正式使用：将本软件或其修改版本用于个人商业项目、团队研发项目，或用于企业、组织、机构的业务运营、生产环境及内部正式系统（即使仅限内部使用且不对外收费）。个人代表雇主、委托方或客户实施上述行为的，同样适用本款。
+
+3.2 客户交付与在线商业服务：将本软件、其修改版本或基于本软件源代码构建的业务系统交付予终端客户（无论新增或修改了多少业务代码），或利用本软件提供托管、在线服务（SaaS）、实施、咨询、培训或其他商业服务。
+
+3.3 倒卖、分发与竞争性衍生产品：未经授权，向第三方出售、出租、出借或分发本软件源代码、修改版本、基于本软件源代码构建的衍生项目或编译产物（包括安装包、容器镜像或随其他产品打包分发），或将本软件封装为开发框架、管理模板、低代码平台等同类竞争性产品发布、开源或销售。你可以在代码托管平台按平台规则浏览、宣传或 Fork 官方仓库，但对 Fork 仓库进行超出第 2 条范围的开发、公开分发、项目交付或商业使用，仍须取得相应许可。
+
+4. 授权申请与凭证
+
+如需将本软件用于超出第 2 条范围的商业、生产、交付或特批用途，请发送邮件至 license@zclabs.cn，说明拟被授权主体、项目及使用场景。具体许可类型（含个人商业许可、企业/团队商业许可、商业功能插件许可及特批专项许可）与使用范围，以授权方正式签发并由官方邮箱送达的《Panova 软件使用许可授权书》、双方签署的书面协议或授权方通过上述官方邮箱明确确认的书面许可为准。
+
+5. 权利保留与法定权利
+
+本软件的著作权及相关知识产权归各权利人所有。未经授权，不得将本软件源代码用于申请自有软件著作权，亦不得使用 Panova 名称或标识对外宣称官方出品或官方背书。
+
+本协议不限制适用法律允许无需许可实施的行为，包括《中华人民共和国计算机软件保护条例》规定的学习、研究软件设计思想和原理，以及软件合法复制品所有人依法进行的必要修改。你可以运用所学的思想、原理或方法独立开发自己的软件。
+
+6. 软件现状、合规与免责
+
+本软件按现状提供，不附带任何明示或默示的担保（包括但不限于适销性、特定用途适用性及不侵权担保）。授权方不保证本软件持续更新、完全无缺陷或持续可用，亦不承诺提供维护、更新或技术支持。
+
+授权方不参与、不控制，亦不对任何第三方或使用者基于本软件进行的部署、运营、数据处理及业务内容负责或提供背书。使用本软件须遵守部署及运营所在地的适用法律法规（包括但不限于网络安全、数据安全与个人信息保护相关法规），不得用于违法违规或侵害第三方合法权益的用途。因使用本软件及其修改版本开展的业务活动、数据处理、违法违规行为，以及因软件故障、漏洞或二次开发引发的法律责任，由各方依法对自身行为负责。
+
+在适用法律允许的范围内，无论基于合同、侵权或其他法律理论，授权方均不对因使用或无法使用本软件而产生的任何直接、间接、附带、特殊、惩罚性或衍生损失承担赔偿责任；依法不得免除或限制的责任除外。
+
+法定义务及授权方在单独授权或订单中明确承诺的义务，按适用法律或相应约定履行。
+
+7. 版本与许可终止
+
+发布新版本或调整许可条款，不追溯改变此前已有效授予的权利。使用本软件即视为接受本协议；如不同意本协议内容，请勿使用本软件。超出许可范围使用的，本协议授予的免费许可自动终止，使用者应立即停止相关使用。
+
+8. 语言
+
+本协议以中文和英文提供。两种文本如有不一致，以中文文本为准。
+
+===============================================================================
+Part II: English Text
+===============================================================================
+
+Panova Source License, Version 1.0 (PSL-1.0)
+
+1. Scope
+
+This License applies to the Panova source code, compiled artifacts, and
+accompanying documentation publicly released under this License by the Panova
+software copyright holder(s) (contact: license@zclabs.cn, collectively the
+"Licensor") (collectively, the "Software"). This License applies solely to
+versions distributed with or expressly referencing this License; prior versions
+publicly released under another open-source license remain governed by the
+license under which they were released. Separately licensed files, third-party
+components, and third-party materials are governed by their respective licenses.
+The independent task scheduling service panova-job-server is governed by the
+GPL-3.0 license supplied with it. Commercial feature plugins and extension
+suites are governed by their respective commercial license terms.
+
+2. Grant for Personal Study and Internal Evaluation
+
+The Licensor grants you a free, non-exclusive, non-transferable, and
+non-sublicensable permission solely for the following uses:
+
+2.1 Personal Non-Commercial Study: Individuals may, solely for personal
+non-commercial study and technical research, download, read, build, run, and
+debug the Software and make experimental modifications in their local
+environment. They may submit issues or pull requests to the official repository
+on the code hosting platform. They may not publicly distribute modified
+versions or projects built from the Software's source code, use them to provide
+services to others, or use them for any commercial, employer, team, or client
+purpose.
+
+2.2 Internal Non-Production Evaluation: A business, development team, or other
+organization may download, build, and run the Software in an internal,
+non-production test environment solely for technical evaluation, feature
+verification, and procurement assessment. It may not be used for production
+environments, live business operations, formal internal systems, or client
+project development.
+
+2.3 Conditions: When exercising the permissions above, you must retain all
+copyright, attribution, and license notices accompanying the Software.
+
+3. Uses Requiring Separate Authorization
+
+Except as expressly permitted without authorization by applicable law, or under
+a separate valid license from the Licensor, prior commercial or special
+authorization from the Licensor is required for any of the following uses:
+
+3.1 Commercial, Production, and Formal Organizational Use: Using the Software
+or a modified version for personal commercial projects, team development
+projects, or the business operations, production environments, or formal
+internal systems of any business, organization, or institution (even if access
+is limited to internal staff and no external fees are charged). This also
+applies to individuals acting on behalf of an employer, principal, or client.
+
+3.2 Client Delivery and Online Commercial Services: Delivering the Software, a
+modified version, or any business system built from the Software's source code
+to a client (regardless of how much business code is added or modified), or
+using the Software to provide hosting, software as a service (SaaS),
+implementation, consulting, training, or other commercial services.
+
+3.3 Resale, Distribution, and Competing Derivative Products: Without
+authorization, selling, renting, lending, or distributing the Software's source
+code, modified versions, derivative projects built from the Software's source
+code, or compiled artifacts (including installers, container images, or bundles
+with other products) to third parties, or packaging the Software as a competing
+development framework, admin template, low-code platform, or similar product
+for publication, open-sourcing, or sale. You may view, reference, or fork the
+official repository on a code hosting platform in accordance with its terms of
+service; however, any development beyond Section 2, public distribution, client
+delivery, or commercial use of a fork still requires the applicable license.
+
+4. License Requests and Documentation
+
+To use the Software beyond Section 2 for commercial, production, client
+delivery, or special grant purposes, please email license@zclabs.cn with
+details of the intended licensee, project, and use case. Specific license tiers
+(including Personal Commercial, Enterprise/Team Commercial, Commercial Feature
+Plugin, and Special Grant licenses) and permitted scopes are governed by an
+official Panova Software License Certificate issued and sent from the Licensor's
+official email, a written agreement signed by both parties, or an explicit
+written confirmation sent from the official email address above.
+
+5. Reserved Rights and Statutory Rights
+
+All copyright and related intellectual property rights in the Software are
+retained by their respective rights holders. Without authorization, you may not
+use the Software's source code to register software copyright as your own work,
+nor use the Panova name or identity to claim official authorship or endorsement.
+
+This License does not restrict acts permitted without authorization under
+applicable law, including studying the underlying design ideas and principles
+of software and, for the owner of a lawful copy, making necessary modifications
+as permitted by the Regulations on Computer Software Protection of the People's
+Republic of China. You may use the ideas, principles, or methods you learn to
+develop your own software independently.
+
+6. Disclaimer of Warranty, Compliance, and Limitation of Liability
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE, CONTINUOUS UPDATES, AVAILABILITY, AND
+NONINFRINGEMENT. THE LICENSOR UNDERTAKES NO OBLIGATION TO PROVIDE MAINTENANCE,
+UPDATES, OR TECHNICAL SUPPORT.
+
+THE LICENSOR DOES NOT PARTICIPATE IN, CONTROL, ENDORSE, OR ASSUME ANY
+RESPONSIBILITY FOR ANY DEPLOYMENT, OPERATION, DATA PROCESSING, OR BUSINESS
+CONTENT CONDUCTED BY ANY USER OR THIRD PARTY USING THE SOFTWARE. ANY USE OF THE
+SOFTWARE MUST COMPLY WITH APPLICABLE LAWS AND REGULATIONS WHERE IT IS DEPLOYED
+OR OPERATED (INCLUDING WITHOUT LIMITATION CYBERSECURITY, DATA SECURITY, AND
+PERSONAL INFORMATION PROTECTION LAWS), AND MUST NOT BE USED FOR UNLAWFUL
+PURPOSES OR TO INFRINGE THIRD-PARTY RIGHTS. EACH PARTY IS RESPONSIBLE FOR ITS
+OWN CONDUCT UNDER APPLICABLE LAW WITH RESPECT TO ANY BUSINESS ACTIVITIES, DATA
+PROCESSING, UNLAWFUL CONDUCT, OR LOSSES ARISING FROM THE USE OR MODIFICATION
+OF THE SOFTWARE (INCLUDING DEFECTS, VULNERABILITIES, OR SECONDARY DEVELOPMENT).
+
+TO THE EXTENT PERMITTED BY APPLICABLE LAW, IN NO EVENT SHALL THE LICENSOR BE
+LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR
+CONSEQUENTIAL DAMAGES ARISING IN ANY WAY OUT OF THE USE OF OR INABILITY TO USE
+THE SOFTWARE, WHETHER IN CONTRACT, TORT, OR ANY OTHER LEGAL THEORY, EXCEPT FOR
+LIABILITY THAT CANNOT BE EXCLUDED OR LIMITED BY LAW.
+
+The Licensor must comply with applicable statutory obligations and with
+obligations it expressly undertakes in a separate license or order.
+
+7. Versions and Termination
+
+Releasing a new version or updating license terms does not retroactively
+alter rights already validly granted. Using the Software
+constitutes acceptance of this License; if you do not agree to its terms, do
+not use the Software. If you use the Software outside the permitted scope, your
+free permission under this License terminates automatically and you must
+immediately cease such use.
+
+8. Language
+
+This License is provided in both Chinese and English. In the event of any
+inconsistency between the two texts, the Chinese text shall prevail.

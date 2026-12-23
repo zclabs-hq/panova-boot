@@ -1,0 +1,18 @@
+# 链路追踪和日志中心；日志级别、输出文件和滚动策略在 logback-spring.xml 中配置
+panova:
+    trace:
+        # 是否沿用反向代理传入的 X-Trace-Id；只影响 trace_id，与鉴权和租户隔离无关
+        # 设为 true 时必须配置 inbound-secret，否则启动失败；本地环境覆盖为 false
+        accept-inbound: true
+        # 用来核对反向代理写入的 X-Trace-Source 请求头的共享密钥，通过环境变量注入
+        inbound-secret: ${PANOVA_TRACE_INBOUND_SECRET:}
+    log:
+        # 应用运行日志与降级日志（log-fallback.jsonl）目录；相对路径以进程工作目录为基准
+        path: ${PANOVA_LOG_PATH:./panova-data/logs}
+        buffer:
+            # 内存队列容量，单位为条；队列满时告警，日志改写到 log-fallback.jsonl
+            capacity: 10000
+            # 每批最多写入的条数，不必攒满一批才写
+            batch-size: 500
+            # 队列为空时等待新日志的最长时间；有日志就立即写入，不是固定的刷盘间隔
+            flush-interval: 200ms

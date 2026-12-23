@@ -1,0 +1,156 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+    PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+    "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="cn.zclabs.panova.modules.system.infrastructure.persistence.mapper.SysTaskMapper">
+
+    <!-- 平台任务的租户为空，按工作区和发起人过滤，活跃任务排在最前，时间相同时用 ID 定序 -->
+    <select id="selectOwnerPage" resultType="cn.zclabs.panova.modules.system.infrastructure.persistence.dataobject.SysTaskDO">
+        SELECT * FROM sys_task
+        WHERE deleted = 0 AND created_by = #{owner}
+          AND (status IN ('PENDING', 'RUNNING') OR created_at &gt;= #{since})
+        <choose>
+            <when test="tenant == null">
+                AND tenant_id IS NULL
+            </when>
+            <otherwise>
+                AND tenant_id = #{tenant}
+            </otherwise>
+        </choose>
+        ORDER BY CASE WHEN status IN ('PENDING', 'RUNNING') THEN 0 ELSE 1 END, created_at DESC, id DESC
+    </select>
+
+    <!-- 按工作区、发起人、分类、状态、时间范围和关键词分页读取未清除任务，进行中的任务排在最前 -->
+    <select id="selectOwnerFilteredPage"
+            resultType="cn.zclabs.panova.modules.system.infrastructure.persistence.dataobject.SysTaskDO">
+        SELECT * FROM sys_task
+        WHERE deleted = 0 AND created_by = #{owner}
+        <choose>
+            <when test="tenant == null">
+                AND tenant_id IS NULL
+            </when>
+            <otherwise>
+                AND tenant_id = #{tenant}
+            </otherwise>
+        </choose>
+        <if test="since != null">
+            AND (status IN ('PENDING', 'RUNNING') OR created_at &gt;= #{since})
+        </if>
+        <if test="types != null and !types.isEmpty()">
+            AND type IN
+            <foreach collection="types" item="item" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <if test="query != null and query.status != null and query.status != ''">
+            AND status = #{query.status}
+        </if>
+        <if test="query != null and query.createdAt != null and query.createdAt.size() &gt; 0 and query.createdAt[0] != null">
+            AND created_at &gt;= #{query.createdAt[0]}
+        </if>
+        <if test="query != null and query.createdAt != null and query.createdAt.size() &gt; 1 and query.createdAt[1] != null">
+            AND created_at &lt; #{query.createdAt[1]}
+        </if>
+        <if test="query != null and query.keyword != null and query.keyword.trim() != ''">
+            <bind name="keywordLike"
+                  value="@cn.zclabs.panova.infrastructure.persistence.mybatis.sql.SqlLikeUtils@contains(query.keyword.trim())"/>
+            AND (
+                business_no ILIKE #{keywordLike} ESCAPE '\'
+                OR CAST(payload AS TEXT) ILIKE #{keywordLike} ESCAPE '\'
+                OR CAST(result AS TEXT) ILIKE #{keywordLike} ESCAPE '\'
+                OR EXISTS (
+                    SELECT 1 FROM sys_file f
+                    WHERE f.deleted = 0
+                      AND f.tenant_id IS NOT DISTINCT FROM sys_task.tenant_id
+                      AND f.business_module = #{taskFileType.module}
+                      AND f.business_type = #{taskFileType.type}
+                      AND f.business_id = sys_task.id
+                      AND f.original_name ILIKE #{keywordLike} ESCAPE '\'
+                )
+            )
+        </if>
+        ORDER BY CASE WHEN status IN ('PENDING', 'RUNNING') THEN 0 ELSE 1 END, created_at DESC, id DESC
+    </select>
+
+    <!--
+      等待任务按创建时间判断是否中断，运行任务优先使用心跳
+      已从面板清除的任务也纳入清理，返回实际变更的行供状态通知使用
+    -->
+    <select id="updateInterrupted" resultType="cn.zclabs.panova.modules.system.infrastructure.persistence.dataobject.SysTaskDO"
+        affectData="true" flushCache="true" useCache="false">
+        UPDATE sys_task
+        SET status = 'FAILED', error_code = #{errorCode}, finished_at = #{now}, updated_at = #{now}
+        WHERE (status = 'RUNNING' AND COALESCE(heartbeat_at, started_at, created_at) &lt; #{threshold})
+           OR (status = 'PENDING' AND created_at &lt; #{threshold})
+        RETURNING *
+    </select>
+
+    <!-- 只将等待或执行中的任务标为失败，避免覆盖其他线程已写入的成功或取消状态 -->
+    <update id="updateActiveToFailed">
+        UPDATE sys_task
+        SET status = 'FAILED', error_code = #{errorCode}, finished_at = #{now}, updated_at = #{now}
+        WHERE id = #{id} AND status IN ('PENDING', 'RUNNING')
+    </update>
+
+    <!-- 用户清除任务只影响列表展示，仍需按保留期清理结果文件 -->
+    <select id="selectExpired" resultType="cn.zclabs.panova.modules.system.infrastructure.persistence.dataobject.SysTaskDO">
+        SELECT *
+        FROM sys_task
+        WHERE expires_at IS NOT NULL AND expires_at &lt;= #{now}
+        ORDER BY expires_at, id
+        LIMIT #{limit}
+    </select>
+
+    <!-- 文件回收成功后移除到期时间，失败或取消任务保留原状态以便追溯 -->
+    <update id="updateExpired">
+        UPDATE sys_task
+        SET expires_at = NULL, updated_at = #{now},
+            status = CASE WHEN status = 'SUCCEEDED' AND result_file_id IS NOT NULL THEN 'EXPIRED' ELSE status END
+        WHERE id = #{id} AND expires_at IS NOT NULL
+    </update>
+
+    <!-- 文件上传确认、重试登记和结果发布使用同一任务行锁，回滚或提交时释放 -->
+    <select id="selectForUpdate" resultType="cn.zclabs.panova.modules.system.infrastructure.persistence.dataobject.SysTaskDO"
+        flushCache="true" useCache="false">
+        SELECT *
+        FROM sys_task
+        WHERE id = #{id} AND deleted = 0
+        FOR UPDATE
+    </select>
+
+    <!-- 锁由 UPDATE 取得，批内序号去重、追加结果和计数刷新在同一条语句中完成 -->
+    <select id="updateItemRecorded" resultType="cn.zclabs.panova.modules.system.infrastructure.persistence.dataobject.SysTaskDO"
+        affectData="true" flushCache="true" useCache="false">
+        UPDATE sys_task
+        SET succeeded = succeeded + 1,
+            result = jsonb_set(result, '{files}',
+                COALESCE(result -&gt; 'files', '[]'::jsonb) || jsonb_build_array(CAST(#{file} AS jsonb))),
+            heartbeat_at = #{now}, updated_at = #{now}
+        WHERE id = #{id} AND created_by = #{owner} AND status = 'RUNNING' AND deleted = 0
+          AND NOT COALESCE(result -&gt; 'files', '[]'::jsonb)
+              @&gt; jsonb_build_array(jsonb_build_object('index', #{index}))
+        RETURNING *
+    </select>
+
+    <!-- 同一个工作区、用户、类型共用事务锁，取得锁后先统计活跃任务，再新增任务 -->
+    <select id="selectSubmissionLock" resultType="int" flushCache="true" useCache="false">
+        SELECT 1 FROM (SELECT pg_advisory_xact_lock(hashtextextended(#{key}, 0))) AS locked
+    </select>
+
+    <!-- 在原任务已锁定的事务中登记重试任务，ID 以字符串写入 JSON，避免前端长整数精度丢失 -->
+    <update id="updateRetryId">
+        UPDATE sys_task
+        SET result = jsonb_set(coalesce(result, '{}'::jsonb), '{retryId}', to_jsonb(CAST(#{retryId} AS text)))
+        WHERE id = #{id} AND deleted = 0
+    </update>
+
+    <!-- 仅在执行中且清单尚未写入时保存，首次筛选得到的顺序和总数供执行及重试共用 -->
+    <update id="updateRecordIds">
+        UPDATE sys_task
+        SET payload = jsonb_set(payload, '{recordIds}', CAST(#{ids} AS jsonb)),
+            total = #{total}
+        WHERE id = #{id} AND status = 'RUNNING' AND deleted = 0
+          AND (payload -&gt;&gt; 'recordIds') IS NULL
+    </update>
+
+</mapper>

@@ -1,0 +1,166 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="cn.zclabs.panova.modules.system.infrastructure.persistence.mapper.SysFileMapper">
+    <sql id="fileVisibility">
+        f.deleted = 0
+        <choose>
+            <when test="tenant != null">
+                AND f.tenant_id = #{tenant}
+            </when>
+            <otherwise>
+                AND f.tenant_id IS NULL
+            </otherwise>
+        </choose>
+    </sql>
+
+    <select id="selectFilePage" resultType="cn.zclabs.panova.modules.system.infrastructure.persistence.dataobject.SysFileDO">
+        SELECT f.*
+        FROM sys_file f
+        WHERE <include refid="fileVisibility"/>
+        <if test="query.keyword != null and query.keyword != ''">
+            AND (LOWER(f.original_name) LIKE CONCAT('%', LOWER(#{query.keyword}), '%')
+                 OR LOWER(f.business_no) LIKE CONCAT('%', LOWER(#{query.keyword}), '%'))
+        </if>
+        <if test="query.fileType != null and query.fileType != ''">
+            AND f.file_type = #{query.fileType}
+        </if>
+        <if test="source != null">
+            AND f.business_module = #{source.module}
+            <choose>
+                <when test="source.type != null">
+                    AND f.business_type = #{source.type}
+                </when>
+                <otherwise>
+                    AND (f.business_type IS NULL OR f.business_type = '')
+                </otherwise>
+            </choose>
+        </if>
+        <if test="query.storageCode != null and query.storageCode != ''">
+            AND f.storage_code = #{query.storageCode}
+        </if>
+        ORDER BY f.created_at DESC, f.id DESC
+    </select>
+
+    <select id="selectOverview" resultType="cn.zclabs.panova.modules.system.controller.vo.file.SysFileOverviewVO">
+        SELECT f.file_type, f.storage_code, COUNT(*) AS count, COALESCE(SUM(f.size_bytes), 0) AS size_bytes
+        FROM sys_file f
+        WHERE <include refid="fileVisibility"/>
+        GROUP BY f.file_type, f.storage_code
+        ORDER BY f.file_type, f.storage_code
+    </select>
+
+    <update id="updateBinding">
+        UPDATE sys_file
+        SET business_module = #{file.businessModule},
+            business_type = #{file.businessType},
+            business_id = #{file.businessId},
+            business_no = #{file.businessNo},
+            version = version + 1,
+            updated_at = #{file.updatedAt},
+            updated_by = #{file.updatedBy},
+            updated_by_name = #{file.updatedByName}
+        WHERE id = #{file.id} AND version = #{file.version} AND deleted = 0
+    </update>
+
+    <update id="updateDeleted">
+        UPDATE sys_file
+        SET deleted = 1,
+            version = version + 1,
+            updated_at = #{files[0].updatedAt},
+            updated_by = #{files[0].updatedBy},
+            updated_by_name = #{files[0].updatedByName}
+        WHERE deleted = 0 AND
+        <foreach collection="files" item="file" open="(" separator=" OR " close=")">
+            (id = #{file.id} AND version = #{file.version})
+        </foreach>
+    </update>
+
+    <update id="updateUnbound">
+        UPDATE sys_file
+        SET business_module = NULL,
+            business_type = NULL,
+            business_id = NULL,
+            business_no = NULL,
+            version = version + 1,
+            updated_at = #{files[0].updatedAt},
+            updated_by = #{files[0].updatedBy},
+            updated_by_name = #{files[0].updatedByName}
+        WHERE deleted = 0 AND
+        <foreach collection="files" item="file" open="(" separator=" OR " close=")">
+            (id = #{file.id} AND version = #{file.version})
+        </foreach>
+    </update>
+
+    <!-- 按主键顺序查询多条有效文件记录 -->
+    <select id="selectActiveByIds" resultType="cn.zclabs.panova.modules.system.infrastructure.persistence.dataobject.SysFileDO"
+        flushCache="true" useCache="false">
+        SELECT *
+        FROM sys_file
+        WHERE deleted = 0 AND id IN
+        <foreach collection="ids" item="id" open="(" separator="," close=")">#{id}</foreach>
+        ORDER BY id
+    </select>
+
+    <delete id="deletePurged">
+        DELETE FROM sys_file WHERE deleted = 1 AND id IN
+        <foreach collection="ids" item="id" open="(" separator="," close=")">#{id}</foreach>
+    </delete>
+
+    <select id="selectBusinessFiles"
+        resultType="cn.zclabs.panova.modules.system.infrastructure.persistence.dataobject.SysFileDO"
+        flushCache="true" useCache="false">
+        SELECT *
+        FROM sys_file
+        WHERE deleted = 0 AND business_module IS NOT DISTINCT FROM #{module}
+          AND business_type = #{type}
+        <choose>
+            <when test="tenant != null">
+                AND tenant_id = #{tenant}
+            </when>
+            <otherwise>
+                AND tenant_id IS NULL
+            </otherwise>
+        </choose>
+        AND business_id IN
+        <foreach collection="ids" item="id" open="(" separator="," close=")">#{id}</foreach>
+        ORDER BY id
+    </select>
+
+    <select id="selectBusinessSources" resultType="cn.zclabs.panova.modules.system.infrastructure.persistence.dataobject.SysFileDO">
+        SELECT DISTINCT f.business_module, NULLIF(f.business_type, '') AS business_type
+        FROM sys_file f
+        WHERE <include refid="fileVisibility"/>
+          AND f.business_module IS NOT NULL
+          AND f.business_module != ''
+        ORDER BY f.business_module, business_type NULLS FIRST
+    </select>
+
+    <select id="selectRegisteredKeys" resultType="java.lang.String">
+        SELECT object_key
+        FROM sys_file
+        WHERE storage_code = #{storageCode}
+          AND created_at &gt;= #{since}
+          AND object_key IN
+        <foreach collection="keys" item="key" open="(" separator="," close=")">#{key}</foreach>
+    </select>
+
+    <!-- 文件表的逻辑删除记录仍保留存储位置，由清理任务按主键分页回收 -->
+    <select id="selectDeletedBatch" resultType="cn.zclabs.panova.modules.system.infrastructure.persistence.dataobject.SysFileDO">
+        SELECT *
+        FROM sys_file
+        WHERE deleted = 1 AND id &gt; #{afterId}
+        ORDER BY id
+        LIMIT #{limit}
+    </select>
+
+    <select id="selectStorageReferenced" resultType="boolean">
+        SELECT EXISTS (SELECT 1 FROM sys_file WHERE storage_code = #{storageCode})
+    </select>
+
+    <select id="selectQuotaBytes" resultType="long">
+        SELECT COALESCE(SUM(size_bytes), 0) FROM sys_file
+        WHERE tenant_id = #{tenantId} AND deleted = 0
+          AND (COALESCE(business_module, '') &lt;&gt; #{excluded.module} OR COALESCE(business_type, '') &lt;&gt; #{excluded.type})
+    </select>
+
+</mapper>

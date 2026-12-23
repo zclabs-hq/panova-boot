@@ -1,0 +1,56 @@
+# 插件开关，修改后重启生效；环境变量优先于配置文件，配置文件优先于随包默认值。
+# 未在此处指定时，插件可使用随包 META-INF/panova/plugin-defaults.properties 的默认值；均未配置 enabled 时不加载。
+# 停用插件请显式设置 enabled: false，并确认环境变量未覆盖该设置。
+panova:
+    plugins:
+        # PostgreSQL 日志存储
+        log-storage-postgres:
+            # 控制日志存储、Mapper、分区任务和启动检查，不影响数据库中已建好的触发器
+            # 关闭后，Java 端采集的日志写入 log-fallback.jsonl，日志查询不可用
+            enabled: true
+            # 分区和保留按 UTC 的自然日或自然月计算
+            # partition：分区粒度，可选 DAY 或 MONTH
+            # keep-partitions：保留的周期数，包含当前周期；0 表示不按保留期删除分区
+            tables:
+                # 操作审计：按月分区，默认长期保留
+                operation: { partition: MONTH, keep-partitions: 0 }
+                # 数据变更：按月分区，保留最近 24 个自然月
+                data-change: { partition: MONTH, keep-partitions: 24 }
+                # 登录审计：按月分区，默认长期保留
+                login: { partition: MONTH, keep-partitions: 0 }
+                # 接口调用：按日分区，保留最近 30 个自然日
+                api: { partition: DAY, keep-partitions: 30 }
+                # 异常诊断：按日分区，保留最近 30 个自然日
+                exception: { partition: DAY, keep-partitions: 30 }
+            partition:
+                # 按日分区的表提前创建的天数，至少为 1
+                create-ahead-days: 3
+                # 按月分区的表提前创建的月数，至少为 1
+                create-ahead-months: 3
+        # ip2region 离线 IP 归属地
+        ip-region-ip2region:
+            # 关闭后 IP 归属地为空，原始 IP 照常保存
+            enabled: true
+        # 文件存储插件只注册驱动，存储实例在「系统管理 → 文件服务 → 存储配置」中维护
+        # 本地磁盘存储
+        file-storage-local:
+            enabled: true
+            # 本地存储根目录；界面上配置的本地实例只能使用该目录下的相对子目录
+            root-path: ${PANOVA_FILE_ROOT:./panova-data/files}
+        # 消息渠道插件只注册驱动，渠道账号在「系统管理 → 消息中心 → 渠道配置」中维护
+        # SMTP 邮件，没有额外的外部依赖，默认启用
+        message-channel-smtp:
+            enabled: ${PANOVA_MESSAGE_SMTP_ENABLED:true}
+            # SMTP 连接默认拒绝非公网地址，使用非公网服务器时需配置放行项
+            # 可填写主机名、单个 IP 或 CIDR 网段，多项用逗号分隔
+            allowed-private-hosts: ${PANOVA_MESSAGE_SMTP_ALLOWED_PRIVATE_HOSTS:}
+        # 任务调度桥接插件：连接独立部署的 panova-job-server（GPL-3.0）
+        # 关闭后前端自动隐藏任务调度菜单，主应用不暴露 /job/management/** 与 /internal/job-bridge/alarm
+        job-bridge:
+            enabled: ${PANOVA_JOB_BRIDGE_ENABLED:true}
+            # 独立调度中心服务基地址（不含 /job-admin 后缀）
+            server-url: ${PANOVA_JOB_SERVER_URL:http://localhost:8090}
+            # 与 panova-job-server 共享的内网鉴权密钥，通过 X-Panova-Job-Internal-Token 校验
+            internal-token: ${PANOVA_JOB_INTERNAL_TOKEN:}
+            # 代理请求超时时间，单位为秒
+            timeout-seconds: ${PANOVA_JOB_BRIDGE_TIMEOUT_SECONDS:10}

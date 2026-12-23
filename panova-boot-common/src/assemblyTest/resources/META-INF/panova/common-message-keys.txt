@@ -1,0 +1,10 @@
+common.lock.busy
+common.rate-limit.exceeded
+common.repeat-submit
+security.login.unusual.device.MINI_PROGRAM
+security.login.unusual.device.MOBILE_APP
+security.login.unusual.device.PDA_APP
+security.login.unusual.device.WEB
+security.login.unusual.risk-type.NEW_DEVICE
+security.login.unusual.risk-type.NEW_REGION
+security.login.unusual.risk-type.NEW_REGION_AND_DEVICE

@@ -1,0 +1,148 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="cn.zclabs.panova.modules.system.infrastructure.persistence.mapper.SysDictItemMapper">
+    <!-- 字典项表字段，父字典的租户 ID 由分页查询另行读取 -->
+    <sql id="itemColumns">
+        i.id,
+        i.dict_id,
+        i.dict_code,
+        i.label,
+        i.value,
+        i.description,
+        i.extra,
+        i.builtin,
+        i.sort,
+        i.status,
+        i.created_at,
+        i.created_by,
+        i.created_by_name,
+        i.updated_at,
+        i.updated_by,
+        i.updated_by_name,
+        i.version,
+        i.deleted
+    </sql>
+
+    <!--
+        字典项沿用父字典的可见范围
+        租户工作区可查询平台和本租户字典的子项，平台工作区只查询平台字典的子项
+    -->
+    <sql id="workspaceItemScope">
+        EXISTS (SELECT 1 FROM sys_dict d
+                WHERE d.id = i.dict_id
+                  AND d.deleted = 0
+                <choose>
+                    <when test="tenantId != null">
+                        AND (d.tenant_id IS NULL OR d.tenant_id = #{tenantId})
+                    </when>
+                    <otherwise>
+                        AND d.tenant_id IS NULL
+                    </otherwise>
+                </choose>)
+    </sql>
+
+    <!-- 按主键查询当前工作区可见的字典项 -->
+    <select id="selectVisibleById" resultType="cn.zclabs.panova.modules.system.infrastructure.persistence.dataobject.SysDictItemDO">
+        SELECT
+        <include refid="itemColumns"/>
+        FROM sys_dict_item i
+        WHERE i.deleted = 0
+          AND i.id = #{id}
+          AND <include refid="workspaceItemScope"/>
+    </select>
+
+    <!-- 按主键集合查询当前工作区可见的字典项 -->
+    <select id="selectVisibleByIds" resultType="cn.zclabs.panova.modules.system.infrastructure.persistence.dataobject.SysDictItemDO">
+        SELECT
+        <include refid="itemColumns"/>
+        FROM sys_dict_item i
+        WHERE i.deleted = 0
+          AND <include refid="workspaceItemScope"/>
+          AND i.id IN
+        <foreach collection="ids" item="id" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </select>
+
+    <!--
+        分页查询由 workspaceItemScope 按父字典归属限定可见范围，dictId 只用于进一步筛选
+        读取父字典的 tenant_id，供前端在租户工作区隐藏平台字典子项的编辑入口
+    -->
+    <select id="selectVisiblePage" resultType="cn.zclabs.panova.modules.system.infrastructure.persistence.dataobject.SysDictItemDO">
+        SELECT
+        <include refid="itemColumns"/>,
+        (SELECT d.tenant_id FROM sys_dict d WHERE d.id = i.dict_id) AS tenant_id
+        FROM sys_dict_item i
+        WHERE i.deleted = 0
+          AND <include refid="workspaceItemScope"/>
+        <if test="query != null">
+            <if test="query.dictId != null">
+                AND i.dict_id = #{query.dictId}
+            </if>
+            <if test="query.dictCode != null and query.dictCode != ''">
+                AND i.dict_code = #{query.dictCode}
+            </if>
+            <if test="query.label != null and query.label != ''">
+                <bind name="labelLike" value="@cn.zclabs.panova.infrastructure.persistence.mybatis.sql.SqlLikeUtils@contains(query.label)"/>
+                AND i.label ILIKE #{labelLike} ESCAPE '\'
+            </if>
+            <if test="query.status != null">
+                AND i.status = #{query.status}
+            </if>
+        </if>
+        ORDER BY i.sort ASC
+    </select>
+
+    <!--
+        前端表单选项只包含可见且启用的父字典下的启用字典项，按字典编码和排序字段升序返回
+    -->
+    <select id="selectAllEnabled" resultType="cn.zclabs.panova.modules.system.infrastructure.persistence.dataobject.SysDictItemDO">
+        SELECT
+        <include refid="itemColumns"/>
+        FROM sys_dict_item i
+        WHERE i.deleted = 0
+          AND i.status = 1
+          AND <include refid="workspaceItemScope"/>
+          AND EXISTS (SELECT 1 FROM sys_dict d
+                      WHERE d.id = i.dict_id
+                        AND d.deleted = 0
+                        AND d.status = 1
+                      <choose>
+                          <when test="tenantId != null">
+                              AND (d.tenant_id IS NULL OR d.tenant_id = #{tenantId})
+                          </when>
+                          <otherwise>
+                              AND d.tenant_id IS NULL
+                          </otherwise>
+                      </choose>)
+        ORDER BY i.dict_code ASC, i.sort ASC
+    </select>
+
+    <!--
+        按编码在启用的字典中优先选择当前租户字典，其次选择平台字典，只返回所选字典的启用项
+        没有可用字典项时查询返回空，已存值无法匹配字典标签
+    -->
+    <select id="selectEnabledByCode" resultType="cn.zclabs.panova.modules.system.infrastructure.persistence.dataobject.SysDictItemDO">
+        SELECT
+        <include refid="itemColumns"/>
+        FROM sys_dict_item i
+        WHERE i.deleted = 0
+          AND i.status = 1
+          AND i.dict_code = #{dictCode}
+          AND i.dict_id = (SELECT d.id FROM sys_dict d
+                           WHERE d.deleted = 0
+                             AND d.status = 1
+                             AND d.code = #{dictCode}
+                           <choose>
+                               <when test="tenantId != null">
+                                   AND (d.tenant_id IS NULL OR d.tenant_id = #{tenantId})
+                               </when>
+                               <otherwise>
+                                   AND d.tenant_id IS NULL
+                               </otherwise>
+                           </choose>
+                           ORDER BY (d.tenant_id IS NOT NULL) DESC
+                           LIMIT 1)
+        ORDER BY i.sort ASC
+    </select>
+</mapper>
