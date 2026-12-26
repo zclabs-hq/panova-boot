@@ -23,6 +23,7 @@ import cn.zclabs.panova.modules.system.controller.vo.task.SysTaskVO;
 import cn.zclabs.panova.modules.system.domain.entity.SysFile;
 import cn.zclabs.panova.modules.system.domain.entity.SysTask;
 import cn.zclabs.panova.modules.system.infrastructure.persistence.dataobject.SysTaskDO;
+import org.mapstruct.Ignored;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 import org.mapstruct.Named;
@@ -66,9 +67,9 @@ public interface SysTaskAssembler {
      * @author payne.zhuang
      * @since 1.0.0 - 2026-08-23
      */
-    @Mapping(target = "type", source = "type", qualifiedByName = "taskType")
+    @Mapping(target = "type", qualifiedByName = "taskType")
     @Mapping(target = "ownerId", source = "createdBy")
-    @Mapping(target = "total", source = "total", defaultValue = "0")
+    @Mapping(target = "total", defaultValue = "0")
     TaskExecutionDTO toExecution(SysTask task);
 
     /**
@@ -81,24 +82,13 @@ public interface SysTaskAssembler {
      * @since 1.0.0 - 2026-08-23
      */
     @Mapping(target = "typeName", source = "task.type", qualifiedByName = "typeName")
-    @Mapping(target = "title", ignore = true)
-    @Mapping(target = "templateName", ignore = true)
-    @Mapping(target = "purposeName", ignore = true)
-    @Mapping(target = "remark", ignore = true)
-    @Mapping(target = "locale", ignore = true)
-    @Mapping(target = "formats", ignore = true)
     @Mapping(target = "total", source = "task.total", defaultValue = "0")
     @Mapping(target = "succeeded", source = "task.succeeded", defaultValue = "0")
     @Mapping(target = "failed", source = "task.failed", defaultValue = "0")
     @Mapping(target = "result", source = "task.result", qualifiedByName = "resultMap")
-    @Mapping(target = "sourceFiles", ignore = true)
-    @Mapping(target = "resultFiles", ignore = true)
-    @Mapping(target = "errors", ignore = true)
-    @Mapping(target = "hasResultFile", ignore = true)
-    @Mapping(target = "hasSourceFile", ignore = true)
-    @Mapping(target = "canDownloadResult", ignore = true)
-    @Mapping(target = "canDownloadSource", ignore = true)
-    @Mapping(target = "errorMessage", ignore = true)
+    @Ignored(targets = {"title", "templateName", "purposeName", "remark", "locale", "formats", "sourceFiles",
+        "resultFiles", "errors", "hasResultFile", "hasSourceFile", "canDownloadResult", "canDownloadSource",
+        "errorMessage"})
     SysTaskVO toVO(SysTask task, String category);
 
     /**

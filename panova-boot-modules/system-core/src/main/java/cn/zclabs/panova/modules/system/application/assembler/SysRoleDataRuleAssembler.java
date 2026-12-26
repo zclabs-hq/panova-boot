@@ -74,16 +74,16 @@ public interface SysRoleDataRuleAssembler extends Assembler<SysRoleDataRule, Sys
      * @since 1.0.0 - 2026-02-22
      */
     @BeanMapping(ignoreByDefault = true)
-    @Mapping(target = "fieldKey", source = "fieldKey")
+    @Mapping(target = "fieldKey")
     @Mapping(target = "label", expression = "java(fieldLabel(spec))")
-    @Mapping(target = "i18nKey", source = "i18nKey")
-    @Mapping(target = "valueKind", source = "valueKind")
+    @Mapping(target = "i18nKey")
+    @Mapping(target = "valueKind")
     @Mapping(target = "allowedOperators", source = "operators")
-    @Mapping(target = "defaultOperator", source = "defaultOperator")
+    @Mapping(target = "defaultOperator")
     @Mapping(target = "valueSource", source = "optionType")
     @Mapping(target = "submitTarget", constant = "FILTER")
     @Mapping(target = "queryProperty", source = "property")
-    @Mapping(target = "options", source = "options")
+    @Mapping(target = "options")
     SysTableFilterInitFieldVO toFilterFieldVO(FilterFieldDefinition spec);
 
     /**

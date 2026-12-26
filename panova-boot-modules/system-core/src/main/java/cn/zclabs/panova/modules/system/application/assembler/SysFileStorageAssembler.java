@@ -24,6 +24,7 @@ import cn.zclabs.panova.modules.system.controller.vo.file.SysFileStorageVO;
 import cn.zclabs.panova.modules.system.domain.entity.SysFileStorage;
 import cn.zclabs.panova.modules.system.infrastructure.persistence.dataobject.SysFileStorageDO;
 import cn.zclabs.panova.plugins.file.storage.api.dto.FileStorageFieldDTO;
+import org.mapstruct.Ignored;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 import org.mapstruct.Named;
@@ -52,10 +53,9 @@ public interface SysFileStorageAssembler extends Assembler<SysFileStorage, SysFi
     @Override
     @IgnoreIdField
     @IgnoreAuditAndVersionFields
-    @Mapping(target = "config", ignore = true)
-    @Mapping(target = "secretConfig", ignore = true)
     @Mapping(target = "isDefault", expression = "java(FlagUtils.toValue(false))")
     @Mapping(target = "status", expression = "java(CommonStatus.ENABLED.getCode())")
+    @Ignored(targets = {"config", "secretConfig"})
     SysFileStorage toCreateEntity(SysFileStorageCreateDTO dto);
 
     /**
@@ -68,12 +68,7 @@ public interface SysFileStorageAssembler extends Assembler<SysFileStorage, SysFi
      */
     @Override
     @IgnoreAuditFields
-    @Mapping(target = "code", ignore = true)
-    @Mapping(target = "provider", ignore = true)
-    @Mapping(target = "config", ignore = true)
-    @Mapping(target = "secretConfig", ignore = true)
-    @Mapping(target = "isDefault", ignore = true)
-    @Mapping(target = "status", ignore = true)
+    @Ignored(targets = {"code", "provider", "config", "secretConfig", "isDefault", "status"})
     SysFileStorage toUpdateEntity(SysFileStorageUpdateDTO dto);
 
     /**
@@ -85,9 +80,9 @@ public interface SysFileStorageAssembler extends Assembler<SysFileStorage, SysFi
      * @since 1.0.0 - 2026-08-02
      */
     @Override
-    @Mapping(target = "config", source = "config", qualifiedByName = "configValues")
+    @Mapping(target = "config", qualifiedByName = "configValues")
     @Mapping(target = "secretKeys", source = "secretConfig", qualifiedByName = "secretKeys")
-    @Mapping(target = "providerAvailable", ignore = true)
+    @Ignored(targets = "providerAvailable")
     SysFileStorageVO toVO(SysFileStorageDO dataObject);
 
     /**

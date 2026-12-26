@@ -13,13 +13,14 @@ package cn.zclabs.panova.modules.system.application.assembler;
 
 import cn.zclabs.panova.infrastructure.scaffold.Assembler;
 import cn.zclabs.panova.infrastructure.scaffold.mapstruct.IgnoreAuditAndVersionFields;
+import cn.zclabs.panova.infrastructure.scaffold.mapstruct.IgnoreDeletedField;
 import cn.zclabs.panova.infrastructure.scaffold.mapstruct.IgnoreTenantField;
 import cn.zclabs.panova.infrastructure.scaffold.mapstruct.MapStructConfiguration;
 import cn.zclabs.panova.modules.system.controller.vo.user.position.SysUserPositionVO;
 import cn.zclabs.panova.modules.system.domain.entity.SysUserPosition;
 import cn.zclabs.panova.modules.system.infrastructure.persistence.dataobject.SysUserPositionDO;
+import org.mapstruct.Ignored;
 import org.mapstruct.Mapper;
-import org.mapstruct.Mapping;
 
 /**
  * 用户岗位关联对象转换器（MapStruct）；读路径返回带岗位和部门名称的 VO，
@@ -40,8 +41,7 @@ public interface SysUserPositionAssembler extends Assembler<SysUserPosition, Sys
      * @since 1.0.0 - 2026-02-15
      */
     @Override
-    @Mapping(target = "positionName", ignore = true)
-    @Mapping(target = "deptName", ignore = true)
+    @Ignored(targets = {"positionName", "deptName"})
     SysUserPositionVO toVO(SysUserPositionDO dataObject);
 
     /**
@@ -53,8 +53,8 @@ public interface SysUserPositionAssembler extends Assembler<SysUserPosition, Sys
      * @since 1.0.0 - 2026-02-15
      */
     @Override
-    @IgnoreTenantField
     @IgnoreAuditAndVersionFields
-    @Mapping(target = "deleted", ignore = true)
+    @IgnoreDeletedField
+    @IgnoreTenantField
     SysUserPositionDO toDO(SysUserPosition entity);
 }

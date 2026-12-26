@@ -13,13 +13,13 @@ package cn.zclabs.panova.modules.system.application.assembler;
 
 import cn.zclabs.panova.infrastructure.scaffold.Assembler;
 import cn.zclabs.panova.infrastructure.scaffold.mapstruct.IgnoreAuditAndVersionFields;
+import cn.zclabs.panova.infrastructure.scaffold.mapstruct.IgnoreDeletedField;
 import cn.zclabs.panova.infrastructure.scaffold.mapstruct.IgnoreTenantField;
 import cn.zclabs.panova.infrastructure.scaffold.mapstruct.MapStructConfiguration;
 import cn.zclabs.panova.modules.system.controller.vo.position.role.SysPositionRoleVO;
 import cn.zclabs.panova.modules.system.domain.entity.SysPositionRole;
 import cn.zclabs.panova.modules.system.infrastructure.persistence.dataobject.SysPositionRoleDO;
 import org.mapstruct.Mapper;
-import org.mapstruct.Mapping;
 
 /**
  * 岗位角色关联对象转换器（MapStruct）
@@ -40,7 +40,7 @@ public interface SysPositionRoleAssembler extends Assembler<SysPositionRole, Sys
      */
     @Override
     @IgnoreAuditAndVersionFields
-    @Mapping(target = "deleted", ignore = true)
+    @IgnoreDeletedField
     @IgnoreTenantField
     SysPositionRoleDO toDO(SysPositionRole entity);
 }

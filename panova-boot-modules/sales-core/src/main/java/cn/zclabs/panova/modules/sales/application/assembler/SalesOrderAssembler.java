@@ -20,6 +20,7 @@ import cn.zclabs.panova.modules.sales.application.dto.order.SalesOrderUpdateDTO;
 import cn.zclabs.panova.modules.sales.controller.vo.order.SalesOrderVO;
 import cn.zclabs.panova.modules.sales.domain.entity.SalesOrder;
 import cn.zclabs.panova.modules.sales.infrastructure.persistence.dataobject.SalesOrderDO;
+import org.mapstruct.Ignored;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 import org.mapstruct.Named;
@@ -44,9 +45,7 @@ public interface SalesOrderAssembler extends Assembler<SalesOrder, SalesOrderVO,
      * @author payne.zhuang
      * @since 1.0.0 - 2026-09-19
      */
-    @Mapping(target = "orgId", ignore = true)
-    @Mapping(target = "deptId", ignore = true)
-    @Mapping(target = "extFields", ignore = true)
+    @Ignored(targets = {"orgId", "deptId", "extFields"})
     SalesOrderCreateDTO toCreateDTO(SalesOrderImportRowDTO row);
 
     /**
@@ -59,9 +58,7 @@ public interface SalesOrderAssembler extends Assembler<SalesOrder, SalesOrderVO,
      */
     @IgnoreIdField
     @IgnoreAuditAndVersionFields
-    @Mapping(target = "billNo", ignore = true)
-    @Mapping(target = "approvalSubmitted", ignore = true)
-    @Mapping(target = "status", ignore = true)
+    @Ignored(targets = {"billNo", "approvalSubmitted", "status"})
     @Override
     SalesOrder toCreateEntity(SalesOrderCreateDTO dto);
 
@@ -74,9 +71,7 @@ public interface SalesOrderAssembler extends Assembler<SalesOrder, SalesOrderVO,
      * @since 1.0.0 - 2026-09-06
      */
     @IgnoreAuditFields
-    @Mapping(target = "billNo", ignore = true)
-    @Mapping(target = "approvalSubmitted", ignore = true)
-    @Mapping(target = "status", ignore = true)
+    @Ignored(targets = {"billNo", "approvalSubmitted", "status"})
     @Override
     SalesOrder toUpdateEntity(SalesOrderUpdateDTO dto);
 
@@ -88,9 +83,8 @@ public interface SalesOrderAssembler extends Assembler<SalesOrder, SalesOrderVO,
      * @author payne.zhuang
      * @since 1.0.0 - 2026-09-06
      */
-    @Mapping(target = "orgName", ignore = true)
-    @Mapping(target = "deptName", ignore = true)
     @Mapping(target = "extFields", qualifiedByName = "jsonToExtFields")
+    @Ignored(targets = {"orgName", "deptName"})
     @Override
     SalesOrderVO toVO(SalesOrderDO dataObject);
 
@@ -102,8 +96,7 @@ public interface SalesOrderAssembler extends Assembler<SalesOrder, SalesOrderVO,
      * @author payne.zhuang
      * @since 1.0.0 - 2026-10-31
      */
-    @Mapping(target = "orgName", ignore = true)
-    @Mapping(target = "deptName", ignore = true)
+    @Ignored(targets = {"orgName", "deptName"})
     SalesOrderVO toVO(SalesOrder entity);
 
     /**

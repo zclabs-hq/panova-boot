@@ -19,6 +19,7 @@ import cn.zclabs.panova.infrastructure.persistence.mybatis.QueryConditions;
 import cn.zclabs.panova.plugins.log.storage.api.LogStorage;
 import cn.zclabs.panova.plugins.log.storage.api.dto.*;
 import cn.zclabs.panova.plugins.log.storage.api.enums.LogChangeKind;
+import cn.zclabs.panova.plugins.log.storage.api.enums.LogExceptionType;
 import cn.zclabs.panova.plugins.log.storage.postgres.persistence.assembler.*;
 import cn.zclabs.panova.plugins.log.storage.postgres.persistence.dataobject.*;
 import cn.zclabs.panova.plugins.log.storage.postgres.persistence.mapper.*;
@@ -312,7 +313,8 @@ public final class PostgresLogStorage implements LogStorage {
     @Override
     public Optional<List<LogDashboardDayDTO>> countPlatformActivityByDay(LocalDate firstDay, LocalDate lastDay, ZoneId zone) {
         return Optional.of(logApiMapper.selectPlatformActivityByDay(firstDay.atStartOfDay(zone).toInstant(),
-            lastDay.atStartOfDay(zone).toInstant(), lastDay.plusDays(1).atStartOfDay(zone).toInstant(), zone.getId()));
+            lastDay.atStartOfDay(zone).toInstant(), lastDay.plusDays(1).atStartOfDay(zone).toInstant(), zone.getId(),
+            LogExceptionType.SYSTEM_TYPES));
     }
 
     @Override

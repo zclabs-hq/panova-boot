@@ -919,6 +919,7 @@ public class SysAuthService implements UserContextProvider {
                 UserContext userContext = UserContextHolder.peek();
                 loginLogRecorder.loggedOut(LoginLogRecorder.Session.builder()
                     .sessionId(session == null ? null : session.getId())
+                    .loginDevice(session == null ? null : session.getLoginDevice())
                     .userId(loginId)
                     .account(userContext == null ? null : userContext.account())
                     .tenantId(tenantId)

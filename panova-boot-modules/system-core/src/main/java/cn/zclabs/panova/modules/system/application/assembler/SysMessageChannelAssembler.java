@@ -24,6 +24,7 @@ import cn.zclabs.panova.modules.system.controller.vo.message.SysMessageChannelVO
 import cn.zclabs.panova.modules.system.domain.entity.SysMessageChannel;
 import cn.zclabs.panova.modules.system.infrastructure.persistence.dataobject.SysMessageChannelDO;
 import cn.zclabs.panova.plugins.message.channel.api.dto.MessageChannelFieldDTO;
+import org.mapstruct.Ignored;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 import org.mapstruct.Named;
@@ -53,11 +54,9 @@ public interface SysMessageChannelAssembler
     @Override
     @IgnoreIdField
     @IgnoreAuditAndVersionFields
-    @Mapping(target = "channelType", ignore = true)
-    @Mapping(target = "config", ignore = true)
-    @Mapping(target = "secretConfig", ignore = true)
     @Mapping(target = "isDefault", expression = "java(FlagUtils.toValue(false))")
     @Mapping(target = "status", expression = "java(CommonStatus.ENABLED.getCode())")
+    @Ignored(targets = {"channelType", "config", "secretConfig"})
     SysMessageChannel toCreateEntity(SysMessageChannelCreateDTO dto);
 
     /**
@@ -70,13 +69,7 @@ public interface SysMessageChannelAssembler
      */
     @Override
     @IgnoreAuditFields
-    @Mapping(target = "code", ignore = true)
-    @Mapping(target = "channelType", ignore = true)
-    @Mapping(target = "provider", ignore = true)
-    @Mapping(target = "config", ignore = true)
-    @Mapping(target = "secretConfig", ignore = true)
-    @Mapping(target = "isDefault", ignore = true)
-    @Mapping(target = "status", ignore = true)
+    @Ignored(targets = {"code", "channelType", "provider", "config", "secretConfig", "isDefault", "status"})
     SysMessageChannel toUpdateEntity(SysMessageChannelUpdateDTO dto);
 
     /**
@@ -88,9 +81,9 @@ public interface SysMessageChannelAssembler
      * @since 1.0.0 - 2026-04-05
      */
     @Override
-    @Mapping(target = "config", source = "config", qualifiedByName = "configValues")
+    @Mapping(target = "config", qualifiedByName = "configValues")
     @Mapping(target = "secretKeys", source = "secretConfig", qualifiedByName = "secretKeys")
-    @Mapping(target = "providerAvailable", ignore = true)
+    @Ignored(targets = "providerAvailable")
     SysMessageChannelVO toVO(SysMessageChannelDO dataObject);
 
     /**

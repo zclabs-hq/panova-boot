@@ -18,8 +18,8 @@ import cn.zclabs.panova.modules.system.application.dto.role.SysRoleUpdateDTO;
 import cn.zclabs.panova.modules.system.controller.vo.role.SysRoleVO;
 import cn.zclabs.panova.modules.system.domain.entity.SysRole;
 import cn.zclabs.panova.modules.system.infrastructure.persistence.dataobject.SysRoleDO;
+import org.mapstruct.Ignored;
 import org.mapstruct.Mapper;
-import org.mapstruct.Mapping;
 
 /**
  * 角色对象转换器（MapStruct）
@@ -41,7 +41,7 @@ public interface SysRoleAssembler
      */
     @IgnoreIdField
     @IgnoreAuditAndVersionFields
-    @Mapping(target = "builtin", ignore = true)
+    @Ignored(targets = "builtin")
     @Override
     SysRole toCreateEntity(SysRoleCreateDTO dto);
 
@@ -54,7 +54,7 @@ public interface SysRoleAssembler
      * @since 1.0.0 - 2026-02-22
      */
     @IgnoreAuditFields
-    @Mapping(target = "builtin", ignore = true)
+    @Ignored(targets = "builtin")
     @Override
     SysRole toUpdateEntity(SysRoleUpdateDTO dto);
 

@@ -24,6 +24,7 @@ import cn.zclabs.panova.modules.system.domain.entity.SysFile;
 import cn.zclabs.panova.modules.system.infrastructure.file.CheckedUpload;
 import cn.zclabs.panova.modules.system.infrastructure.persistence.dataobject.SysFileDO;
 import cn.zclabs.panova.plugins.file.storage.api.dto.StoredFileObjectDTO;
+import org.mapstruct.Ignored;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 
@@ -132,7 +133,7 @@ public interface SysFileAssembler {
      * @author payne.zhuang
      * @since 1.0.0 - 2026-08-09
      */
-    @Mapping(target = "reason", ignore = true)
+    @Ignored(targets = "reason")
     SysFileUploadPayloadDTO.Item toUploadItem(int index, CheckedUpload checked, String objectKey);
 
     /**
@@ -169,7 +170,7 @@ public interface SysFileAssembler {
      */
     @Mapping(target = "name", source = "file.originalName")
     @Mapping(target = "fileId", source = "file.id")
-    @Mapping(target = "reason", ignore = true)
+    @Ignored(targets = "reason")
     SysFileTaskResultDTO.File toUploadedFile(int index, SysFileVO file);
 
     /**
@@ -205,7 +206,7 @@ public interface SysFileAssembler {
      * @author payne.zhuang
      * @since 1.0.0 - 2026-08-09
      */
-    @Mapping(target = "name", ignore = true)
+    @Ignored(targets = "name")
     SysFileUploadDTO toUploadOwner(TaskExecutionDTO task, String category);
 
     /**

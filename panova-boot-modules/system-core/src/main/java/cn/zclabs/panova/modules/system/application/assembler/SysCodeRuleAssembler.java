@@ -100,7 +100,7 @@ public interface SysCodeRuleAssembler {
      */
     @IgnoreIdField
     @IgnoreAuditAndVersionFields
-    @Mapping(target = "tenantId", ignore = true)
+    @IgnoreTenantField
     @Mapping(target = "ruleCode", qualifiedByName = "trim")
     @Mapping(target = "ruleName", qualifiedByName = "trim")
     @Mapping(target = ".", source = "config")
@@ -118,12 +118,11 @@ public interface SysCodeRuleAssembler {
      */
     @IgnoreIdField
     @IgnoreAuditAndVersionFields
-    @Mapping(target = "tenantId", ignore = true)
-    @Mapping(target = "ruleCode", ignore = true)
     @Mapping(target = "ruleName", qualifiedByName = "trim")
     @Mapping(target = ".", source = "config")
     @Mapping(target = "sequenceDimensions", source = "config.sequenceDimensions", defaultExpression = "java(List.of())")
     @Mapping(target = "status", source = "config.status", defaultExpression = "java(CommonStatus.ENABLED.getCode())")
+    @Ignored(targets = {"tenantId", "ruleCode"})
     void updateEntity(SysCodeRuleUpdateDTO updateDTO, @MappingTarget SysCodeRule entity);
 
     /**
@@ -136,12 +135,12 @@ public interface SysCodeRuleAssembler {
      * @since 1.0.0 - 2026-04-26
      */
     @BeanMapping(ignoreByDefault = true)
-    @Mapping(target = "segments", source = "segments")
-    @Mapping(target = "resetCycle", source = "resetCycle")
-    @Mapping(target = "sequenceDimensions", source = "sequenceDimensions", defaultExpression = "java(List.of())")
-    @Mapping(target = "dateSource", source = "dateSource")
-    @Mapping(target = "overflowPolicy", source = "overflowPolicy")
-    @Mapping(target = "status", source = "status", defaultExpression = "java(CommonStatus.ENABLED.getCode())")
+    @Mapping(target = "segments")
+    @Mapping(target = "resetCycle")
+    @Mapping(target = "sequenceDimensions", defaultExpression = "java(List.of())")
+    @Mapping(target = "dateSource")
+    @Mapping(target = "overflowPolicy")
+    @Mapping(target = "status", defaultExpression = "java(CommonStatus.ENABLED.getCode())")
     void updateConfig(SysCodeRuleConfigDTO config, @MappingTarget SysCodeRule entity);
 
     /**

@@ -16,7 +16,9 @@ import cn.zclabs.panova.common.enums.CommonStatus;
 import cn.zclabs.panova.common.tree.FlatTreeBuilder;
 import cn.zclabs.panova.common.tree.MaterializedPathChange;
 import lombok.Getter;
+import lombok.NoArgsConstructor;
 import lombok.Setter;
+import lombok.experimental.SuperBuilder;
 
 import java.io.Serial;
 
@@ -28,6 +30,8 @@ import java.io.Serial;
  */
 @Getter
 @Setter
+@SuperBuilder
+@NoArgsConstructor
 public class SysDept extends BaseEntity implements MaterializedPathChange.Node {
 
     @Serial

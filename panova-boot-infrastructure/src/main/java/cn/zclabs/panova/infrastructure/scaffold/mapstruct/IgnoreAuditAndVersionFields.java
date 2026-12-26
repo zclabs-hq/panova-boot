@@ -28,12 +28,7 @@ import static java.lang.annotation.ElementType.METHOD;
  */
 @Target({METHOD, ANNOTATION_TYPE})
 @Retention(RetentionPolicy.CLASS)
-@Mapping(target = "createdAt", ignore = true)
-@Mapping(target = "createdBy", ignore = true)
-@Mapping(target = "createdByName", ignore = true)
-@Mapping(target = "updatedAt", ignore = true)
-@Mapping(target = "updatedBy", ignore = true)
-@Mapping(target = "updatedByName", ignore = true)
+@IgnoreAuditFields
 @Mapping(target = "version", ignore = true)
 public @interface IgnoreAuditAndVersionFields {
 }

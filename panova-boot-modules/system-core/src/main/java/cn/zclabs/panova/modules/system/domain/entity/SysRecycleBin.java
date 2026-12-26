@@ -15,7 +15,9 @@ import cn.zclabs.panova.common.entity.BaseEntity;
 import cn.zclabs.panova.common.enums.WorkspaceType;
 import cn.zclabs.panova.modules.system.api.enums.RecycleBinStatus;
 import lombok.Getter;
+import lombok.NoArgsConstructor;
 import lombok.Setter;
+import lombok.experimental.SuperBuilder;
 
 import java.io.Serial;
 import java.time.Instant;
@@ -29,6 +31,8 @@ import java.util.Map;
  */
 @Getter
 @Setter
+@SuperBuilder
+@NoArgsConstructor
 public class SysRecycleBin extends BaseEntity {
 
     @Serial

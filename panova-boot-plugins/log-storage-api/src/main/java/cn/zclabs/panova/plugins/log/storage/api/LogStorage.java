@@ -126,6 +126,7 @@ public interface LogStorage {
 
     /**
      * 批量统计平台工作台的日志数量，统计整个工作区范围，使用日志记录时间归日
+     * 异常数仅统计 {@code LogExceptionType.SYSTEM_TYPES} 中的系统异常
      * 未实现批量统计的插件返回空 Optional，由调用方沿用分页计数
      *
      * @param firstDay 起始日期（含）

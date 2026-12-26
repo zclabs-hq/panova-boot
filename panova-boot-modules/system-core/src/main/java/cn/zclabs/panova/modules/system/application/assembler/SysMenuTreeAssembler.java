@@ -14,8 +14,8 @@ package cn.zclabs.panova.modules.system.application.assembler;
 import cn.zclabs.panova.infrastructure.scaffold.mapstruct.MapStructConfiguration;
 import cn.zclabs.panova.modules.system.controller.vo.menu.SysMenuTreeVO;
 import cn.zclabs.panova.modules.system.controller.vo.menu.SysMenuVO;
+import org.mapstruct.Ignored;
 import org.mapstruct.Mapper;
-import org.mapstruct.Mapping;
 
 import java.util.List;
 
@@ -36,8 +36,7 @@ public interface SysMenuTreeAssembler {
      * @author payne.zhuang
      * @since 1.0.0 - 2026-02-22
      */
-    @Mapping(target = "children", ignore = true)
-    @Mapping(target = "tenantMenu", ignore = true)
+    @Ignored(targets = {"children", "tenantMenu"})
     SysMenuTreeVO toTreeNode(SysMenuVO menu);
 
     /**

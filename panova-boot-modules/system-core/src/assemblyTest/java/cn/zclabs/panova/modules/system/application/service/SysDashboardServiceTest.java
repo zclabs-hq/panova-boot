@@ -35,6 +35,7 @@ import cn.zclabs.panova.plugins.log.storage.api.LogStorage;
 import cn.zclabs.panova.plugins.log.storage.api.dto.LogApiDTO;
 import cn.zclabs.panova.plugins.log.storage.api.dto.LogDashboardDayDTO;
 import cn.zclabs.panova.plugins.log.storage.api.dto.LogExceptionDTO;
+import cn.zclabs.panova.plugins.log.storage.api.dto.LogExceptionStorageQueryDTO;
 import cn.zclabs.panova.plugins.log.storage.api.dto.LogLoginDTO;
 import cn.zclabs.panova.plugins.log.storage.api.dto.LogLoginStorageQueryDTO;
 import org.junit.jupiter.api.AfterEach;
@@ -241,10 +242,20 @@ class SysDashboardServiceTest {
     }
 
     @Test
-    void platformOverviewFallbackCountsOnlyLoginAttempts() {
+    void platformOverviewFallbackCountsLoginAttemptsAndSystemExceptions() {
         WorkspaceTestSupport.enter(null);
         when(tenantRepository.findDashboardSummary(any(), any()))
             .thenReturn(new TenantDashboardSummary(4L, 3L, 1L, 1L));
+        when(logStorage.findPageException(any())).thenAnswer(call -> {
+            LogExceptionStorageQueryDTO query = call.getArgument(0);
+            long count = switch (query.exceptionType()) {
+                case "BUG" -> 1L;
+                case "DEPENDENCY" -> 2L;
+                case "UNEXPECTED" -> 4L;
+                case null, default -> throw new AssertionError(query.exceptionType());
+            };
+            return RPage.of(1, 1, count, List.<LogExceptionDTO>of());
+        });
         when(logStorage.findPageLogin(any())).thenAnswer(call -> {
             LogLoginStorageQueryDTO query = call.getArgument(0);
             assertThat(query.action()).isEqualTo("LOGIN");
@@ -266,6 +277,8 @@ class SysDashboardServiceTest {
 
         assertThat(actual.todayLoginCount()).isEqualTo(10L);
         assertThat(actual.todayLoginFailureCount()).isEqualTo(5L);
+        assertThat(actual.todayExceptionCount()).isEqualTo(7L);
+        assertThat(actual.recentApiTrend()).hasSize(7).allSatisfy(point -> assertThat(point.exceptionCount()).isEqualTo(7L));
         verify(logStorage, times(3)).findPageLogin(any());
     }
 

@@ -15,7 +15,9 @@ import cn.zclabs.panova.common.core.BaseVO;
 import cn.zclabs.panova.modules.system.api.enums.CustomFieldType;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Getter;
+import lombok.NoArgsConstructor;
 import lombok.Setter;
+import lombok.experimental.SuperBuilder;
 
 import java.io.Serial;
 import java.util.List;
@@ -28,6 +30,8 @@ import java.util.List;
  */
 @Getter
 @Setter
+@SuperBuilder
+@NoArgsConstructor
 @Schema(title = "自定义字段定义", description = "租户自定义的业务扩展字段元数据。")
 public class SysCustomFieldDefVO extends BaseVO {
 

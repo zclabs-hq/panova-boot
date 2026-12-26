@@ -18,6 +18,7 @@ import cn.zclabs.panova.infrastructure.scaffold.mapstruct.MapStructConfiguration
 import cn.zclabs.panova.modules.system.controller.vo.tenant.SysTenantInvitationVO;
 import cn.zclabs.panova.modules.system.domain.entity.SysTenantInvitation;
 import cn.zclabs.panova.modules.system.infrastructure.persistence.dataobject.SysTenantInvitationDO;
+import org.mapstruct.Ignored;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 
@@ -40,9 +41,8 @@ public interface SysTenantInvitationAssembler
      * @since 1.0.0 - 2026-02-08
      */
     @Override
-    @Mapping(target = "tenantName", ignore = true)
     @Mapping(target = "inviteeAccount", source = "inviteeIdentifier")
-    @Mapping(target = "inviterName", ignore = true)
+    @Ignored(targets = {"tenantName", "inviterName"})
     SysTenantInvitationVO toVO(SysTenantInvitationDO dataObject);
 
     /**

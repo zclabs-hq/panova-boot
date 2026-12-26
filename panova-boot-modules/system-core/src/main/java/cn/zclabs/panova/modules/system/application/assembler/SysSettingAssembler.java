@@ -90,7 +90,7 @@ public interface SysSettingAssembler {
      * @author payne.zhuang
      * @since 1.0.0 - 2026-03-29
      */
-    @Mapping(target = "appSecret", source = "appSecret", qualifiedByName = "maskSecret")
+    @Mapping(target = "appSecret", qualifiedByName = "maskSecret")
     SysLoginIdentitySettingVO.OAuthLogin toVO(OAuthLoginSetting setting);
 
     /**

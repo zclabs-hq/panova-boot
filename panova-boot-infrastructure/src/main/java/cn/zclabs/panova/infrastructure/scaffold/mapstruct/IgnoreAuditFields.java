@@ -22,6 +22,7 @@ import static java.lang.annotation.ElementType.METHOD;
 
 /**
  * 忽略审计字段映射
+ * MapStruct 1.7.0 同时解析组合注解和方法上的 {@code @Ignored} 时会重复处理方法字段，这里保留逐项声明
  *
  * @author payne.zhuang
  * @since 1.0.0 - 2026-01-10

@@ -13,13 +13,13 @@ package cn.zclabs.panova.modules.system.application.assembler;
 
 import cn.zclabs.panova.infrastructure.scaffold.Assembler;
 import cn.zclabs.panova.infrastructure.scaffold.mapstruct.IgnoreAuditAndVersionFields;
+import cn.zclabs.panova.infrastructure.scaffold.mapstruct.IgnoreDeletedField;
 import cn.zclabs.panova.infrastructure.scaffold.mapstruct.IgnoreTenantField;
 import cn.zclabs.panova.infrastructure.scaffold.mapstruct.MapStructConfiguration;
 import cn.zclabs.panova.modules.system.controller.vo.role.menu.SysRoleMenuVO;
 import cn.zclabs.panova.modules.system.domain.entity.SysRoleMenu;
 import cn.zclabs.panova.modules.system.infrastructure.persistence.dataobject.SysRoleMenuDO;
 import org.mapstruct.Mapper;
-import org.mapstruct.Mapping;
 
 /**
  * 角色菜单关联对象转换器（MapStruct）
@@ -64,7 +64,7 @@ public interface SysRoleMenuAssembler extends Assembler<SysRoleMenu, SysRoleMenu
      */
     @Override
     @IgnoreAuditAndVersionFields
-    @Mapping(target = "deleted", ignore = true)
+    @IgnoreDeletedField
     @IgnoreTenantField
     SysRoleMenuDO toDO(SysRoleMenu entity);
 }

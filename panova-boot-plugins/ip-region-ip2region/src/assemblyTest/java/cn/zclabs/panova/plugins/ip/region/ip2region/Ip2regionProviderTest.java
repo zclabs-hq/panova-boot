@@ -81,17 +81,23 @@ class Ip2regionProviderTest {
 
     @Test
     void searchesIpv4FromActualXdb() {
+        IpRegionDTO region = provider.search("223.5.5.5");
+        assertEquals(new IpRegionDTO("中国", "CN", "浙江省", "杭州市", "阿里"), region);
+        assertEquals("中国|浙江省|杭州市|阿里", region.display());
+    }
+
+    @Test
+    void skipsMissingIspWithoutDisplayingCountryCode() {
         IpRegionDTO region = provider.search("1.1.1.1");
-        assertFalse(region.isEmpty());
-        assertNotNull(region.country());
-        assertTrue(region.display().contains(Chars.PIPE));
+        assertEquals(new IpRegionDTO("Australia", "AU", "Queensland", "Brisbane", null), region);
+        assertEquals("Australia|Queensland|Brisbane", region.display());
     }
 
     @Test
     void searchesIpv6FromActualXdb() {
         IpRegionDTO region = provider.search("2001:4860:4860::8888");
-        assertFalse(region.isEmpty());
-        assertNotNull(region.country());
+        assertEquals(new IpRegionDTO("United States", "US", "Florida", "Miami", "Google LLC"), region);
+        assertEquals("United States|Florida|Miami|Google LLC", region.display());
     }
 
     @Test
@@ -103,20 +109,17 @@ class Ip2regionProviderTest {
 
     @Test
     void parsesRawSegmentsAndDropsPlaceholders() {
-        IpRegionDTO region = Ip2regionProvider.parse("中国|0|上海|上海|电信");
-        assertEquals("中国", region.country());
-        assertNull(region.countryCode());
-        assertEquals("上海", region.province());
-        assertEquals("上海", region.city());
-        assertEquals("电信", region.isp());
-        assertEquals("中国|上海|上海|电信", region.display());
+        IpRegionDTO region = Ip2regionProvider.parse("中国|江苏省|南京市|0| CN ");
+        assertEquals(new IpRegionDTO("中国", "CN", "江苏省", "南京市", null), region);
+        assertEquals("中国|江苏省|南京市", region.display());
     }
 
     @Test
-    void allPlaceholdersOrShortRawBecomeEmpty() {
-        assertTrue(Ip2regionProvider.parse("0|0|0|0|0").isEmpty());
+    void handlesMissingFieldsAndBlankInput() {
+        assertEquals(IpRegionDTO.EMPTY, Ip2regionProvider.parse("0|0|0|0|0"));
         assertEquals(Chars.EMPTY, Ip2regionProvider.parse("0|0|0|0|0").display());
         assertEquals("中国", Ip2regionProvider.parse("中国").country());
+        assertNull(Ip2regionProvider.parse("中国").countryCode());
         assertNull(Ip2regionProvider.parse("中国").isp());
         assertSame(IpRegionDTO.EMPTY, Ip2regionProvider.parse(null));
         assertSame(IpRegionDTO.EMPTY, Ip2regionProvider.parse(" "));

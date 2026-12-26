@@ -62,7 +62,7 @@ public interface LogOperationHistoryAssembler {
      * @author payne.zhuang
      * @since 1.0.0 - 2026-05-02
      */
-    @Mapping(target = "field", source = "field", qualifiedByName = "camel")
+    @Mapping(target = "field", qualifiedByName = "camel")
     LogOperationFieldChangeVO toFieldChange(LogFieldChange change);
 
     /**

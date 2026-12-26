@@ -26,6 +26,7 @@ import cn.zclabs.panova.modules.system.controller.vo.user.dept.SysUserDeptVO;
 import cn.zclabs.panova.modules.system.controller.vo.user.org.SysUserOrgVO;
 import cn.zclabs.panova.modules.system.controller.vo.user.position.SysUserPositionVO;
 import cn.zclabs.panova.modules.system.domain.entity.SysTenant;
+import org.mapstruct.Ignored;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 
@@ -58,7 +59,7 @@ public interface SysUserContextAssembler {
      * @author payne.zhuang
      * @since 1.0.0 - 2026-02-15
      */
-    @Mapping(target = "subscriptionStatus", ignore = true)
+    @Ignored(targets = "subscriptionStatus")
     TenantSummary toTenantSummary(SysTenant tenant);
 
     /**
@@ -93,7 +94,7 @@ public interface SysUserContextAssembler {
     @Mapping(target = "primaryFlag", source = "relation.primaryFlag")
     @Mapping(target = "principalFlag", source = "relation.principalFlag")
     @Mapping(target = "leaderUserIds", source = "relation.leaderUserIds")
-    @Mapping(target = "leaders", ignore = true)
+    @Ignored(targets = "leaders")
     DeptSummary toDeptSummary(SysDeptVO dept, SysUserDeptVO relation);
 
     /**

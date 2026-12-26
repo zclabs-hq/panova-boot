@@ -15,7 +15,9 @@ import cn.zclabs.panova.common.entity.BaseEntity;
 import cn.zclabs.panova.common.enums.CommonStatus;
 import cn.zclabs.panova.common.util.FlagUtils;
 import lombok.Getter;
+import lombok.NoArgsConstructor;
 import lombok.Setter;
+import lombok.experimental.SuperBuilder;
 
 import java.io.Serial;
 
@@ -28,6 +30,8 @@ import java.io.Serial;
  */
 @Getter
 @Setter
+@SuperBuilder
+@NoArgsConstructor
 public class SysFileStorage extends BaseEntity {
 
     @Serial

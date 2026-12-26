@@ -23,6 +23,7 @@ import cn.zclabs.panova.modules.system.domain.valueobject.MessageDeliveryPayload
 import cn.zclabs.panova.modules.system.infrastructure.persistence.dataobject.SysMessageDO;
 import cn.zclabs.panova.modules.system.infrastructure.persistence.dataobject.SysMessageDeliveryDO;
 import org.apache.commons.lang3.ObjectUtils;
+import org.mapstruct.Ignored;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 import org.mapstruct.Named;
@@ -112,12 +113,11 @@ public interface SysMessageDeliveryAssembler
     @Mapping(target = "priority", source = "sysMessage.priority")
     @Mapping(target = "title", source = "delivery.title")
     @Mapping(target = "summary", expression = "java(ObjectUtils.getIfNull(delivery.getSummary(), delivery.getContent()))")
-    @Mapping(target = "content", ignore = true)
     @Mapping(target = "actionRoute", source = "sysMessage.action", qualifiedByName = "actionRoute")
     @Mapping(target = "actionParams", source = "sysMessage.action", qualifiedByName = "actionParams")
     @Mapping(target = "readAt", source = "delivery.readAt")
     @Mapping(target = "createdAt", source = "delivery.createdAt")
-    @Mapping(target = "attachments", ignore = true)
+    @Ignored(targets = {"content", "attachments"})
     SysMessageInboxVO toInboxVO(SysMessageDeliveryDO delivery, SysMessageDO sysMessage);
 
     /**

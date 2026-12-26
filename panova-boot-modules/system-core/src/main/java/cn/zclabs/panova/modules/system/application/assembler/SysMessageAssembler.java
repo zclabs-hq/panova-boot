@@ -22,6 +22,7 @@ import cn.zclabs.panova.modules.system.controller.vo.message.SysMessageVO;
 import cn.zclabs.panova.modules.system.domain.entity.SysMessage;
 import cn.zclabs.panova.modules.system.domain.valueobject.*;
 import cn.zclabs.panova.modules.system.infrastructure.persistence.dataobject.SysMessageDO;
+import org.mapstruct.Ignored;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 import org.mapstruct.Named;
@@ -63,15 +64,15 @@ public interface SysMessageAssembler extends Assembler<SysMessage, SysMessageVO,
     @Override
     @IgnoreAuditFields
     @IgnoreDeletedField
-    @Mapping(target = "variables", source = "variables", qualifiedByName = "toJson")
-    @Mapping(target = "related", source = "related", qualifiedByName = "toJson")
-    @Mapping(target = "contacts", source = "contacts", qualifiedByName = "toJson")
-    @Mapping(target = "extraReceivers", source = "extraReceivers", qualifiedByName = "toJson")
-    @Mapping(target = "receiverRulesOverride", source = "receiverRulesOverride", qualifiedByName = "toJson")
-    @Mapping(target = "requestedChannels", source = "requestedChannels", qualifiedByName = "toJson")
-    @Mapping(target = "manualContent", source = "manualContent", qualifiedByName = "toJson")
-    @Mapping(target = "action", source = "action", qualifiedByName = "toJson")
-    @Mapping(target = "attachmentFileIds", source = "attachmentFileIds", qualifiedByName = "toJson")
+    @Mapping(target = "variables", qualifiedByName = "toJson")
+    @Mapping(target = "related", qualifiedByName = "toJson")
+    @Mapping(target = "contacts", qualifiedByName = "toJson")
+    @Mapping(target = "extraReceivers", qualifiedByName = "toJson")
+    @Mapping(target = "receiverRulesOverride", qualifiedByName = "toJson")
+    @Mapping(target = "requestedChannels", qualifiedByName = "toJson")
+    @Mapping(target = "manualContent", qualifiedByName = "toJson")
+    @Mapping(target = "action", qualifiedByName = "toJson")
+    @Mapping(target = "attachmentFileIds", qualifiedByName = "toJson")
     SysMessageDO toDO(SysMessage entity);
 
     /**
@@ -83,9 +84,7 @@ public interface SysMessageAssembler extends Assembler<SysMessage, SysMessageVO,
      * @since 1.0.0 - 2026-04-19
      */
     @Override
-    @Mapping(target = "sceneName", ignore = true)
-    @Mapping(target = "tenantName", ignore = true)
-    @Mapping(target = "writable", ignore = true)
+    @Ignored(targets = {"sceneName", "tenantName", "writable"})
     SysMessageVO toVO(SysMessageDO dataObject);
 
     /**

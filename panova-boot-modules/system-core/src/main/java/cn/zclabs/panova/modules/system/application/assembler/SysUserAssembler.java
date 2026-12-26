@@ -22,6 +22,7 @@ import cn.zclabs.panova.modules.system.controller.vo.user.SysUserVO;
 import cn.zclabs.panova.modules.system.domain.entity.SysFile;
 import cn.zclabs.panova.modules.system.domain.entity.SysUser;
 import cn.zclabs.panova.modules.system.infrastructure.persistence.dataobject.SysUserDO;
+import org.mapstruct.Ignored;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 
@@ -45,12 +46,8 @@ public interface SysUserAssembler
      */
     @IgnoreIdField
     @IgnoreAuditAndVersionFields
-    @Mapping(target = "lastLoginIp", ignore = true)
-    @Mapping(target = "lastLoginTime", ignore = true)
-    @Mapping(target = "lastPasswordUpdateTime", ignore = true)
-    @Mapping(target = "passwordChangeRequired", ignore = true)
-    @Mapping(target = "preferences", ignore = true)
-    @Mapping(target = "signatureFileId", ignore = true)
+    @Ignored(targets = {"lastLoginIp", "lastLoginTime", "lastPasswordUpdateTime", "passwordChangeRequired",
+        "preferences", "signatureFileId"})
     @Override
     SysUser toCreateEntity(SysUserCreateDTO dto);
 
@@ -63,13 +60,8 @@ public interface SysUserAssembler
      * @since 1.0.0 - 2026-02-15
      */
     @IgnoreAuditFields
-    @Mapping(target = "account", ignore = true)
-    @Mapping(target = "lastLoginIp", ignore = true)
-    @Mapping(target = "lastLoginTime", ignore = true)
-    @Mapping(target = "lastPasswordUpdateTime", ignore = true)
-    @Mapping(target = "passwordChangeRequired", ignore = true)
-    @Mapping(target = "preferences", ignore = true)
-    @Mapping(target = "signatureFileId", ignore = true)
+    @Ignored(targets = {"account", "lastLoginIp", "lastLoginTime", "lastPasswordUpdateTime",
+        "passwordChangeRequired", "preferences", "signatureFileId"})
     @Override
     SysUser toUpdateEntity(SysUserUpdateDTO dto);
 
@@ -83,7 +75,7 @@ public interface SysUserAssembler
      */
     @Mapping(target = "fileId", source = "id")
     @Mapping(target = "updatedAt", source = "createdAt")
-    @Mapping(target = "version", ignore = true)
+    @Ignored(targets = "version")
     SysUserSignatureVO toSignatureVO(SysFile file);
 
     /**
@@ -116,10 +108,7 @@ public interface SysUserAssembler
      * @author payne.zhuang
      * @since 1.0.0 - 2026-02-15
      */
-    @Mapping(target = "joinedTenantCount", ignore = true)
-    @Mapping(target = "platformRoleFlag", ignore = true)
-    @Mapping(target = "sharedAccountFlag", ignore = true)
-    @Mapping(target = "memberStatus", ignore = true)
+    @Ignored(targets = {"joinedTenantCount", "platformRoleFlag", "sharedAccountFlag", "memberStatus"})
     SysUserVO toVO(SysUser entity);
 
     /**
@@ -131,7 +120,7 @@ public interface SysUserAssembler
      * @since 1.0.0 - 2026-02-15
      */
     @Override
-    @Mapping(target = "sharedAccountFlag", ignore = true)
+    @Ignored(targets = "sharedAccountFlag")
     SysUserVO toVO(SysUserDO dataObject);
 
     /**
@@ -146,8 +135,6 @@ public interface SysUserAssembler
     @IgnoreAuditFields
     @IgnoreDeletedField
     @IgnoreTenantField
-    @Mapping(target = "joinedTenantCount", ignore = true)
-    @Mapping(target = "platformRoleFlag", ignore = true)
-    @Mapping(target = "memberStatus", ignore = true)
+    @Ignored(targets = {"joinedTenantCount", "platformRoleFlag", "memberStatus"})
     SysUserDO toDO(SysUser entity);
 }

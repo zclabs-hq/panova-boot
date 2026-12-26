@@ -20,6 +20,7 @@ import cn.zclabs.panova.modules.system.api.enums.RecycleBinStatus;
 import cn.zclabs.panova.modules.system.controller.vo.recyclebin.SysRecycleBinVO;
 import cn.zclabs.panova.modules.system.domain.entity.SysRecycleBin;
 import cn.zclabs.panova.modules.system.infrastructure.persistence.dataobject.SysRecycleBinDO;
+import org.mapstruct.Ignored;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 import org.mapstruct.Named;
@@ -44,9 +45,9 @@ public interface SysRecycleBinAssembler extends Assembler<SysRecycleBin, SysRecy
      * @since 1.0.0 - 2026-12-05
      */
     @Override
-    @Mapping(target = "workspaceType", source = "workspaceType", qualifiedByName = "toWorkspaceType")
-    @Mapping(target = "status", source = "status", qualifiedByName = "toStatus")
-    @Mapping(target = "snapshotSummary", source = "snapshotSummary", qualifiedByName = "toSummaryMap")
+    @Mapping(target = "workspaceType", qualifiedByName = "toWorkspaceType")
+    @Mapping(target = "status", qualifiedByName = "toStatus")
+    @Mapping(target = "snapshotSummary", qualifiedByName = "toSummaryMap")
     SysRecycleBin toEntity(SysRecycleBinDO dataObject);
 
     /**
@@ -59,9 +60,9 @@ public interface SysRecycleBinAssembler extends Assembler<SysRecycleBin, SysRecy
      */
     @Override
     @IgnoreAuditFields
-    @Mapping(target = "workspaceType", source = "workspaceType", qualifiedByName = "fromWorkspaceType")
-    @Mapping(target = "status", source = "status", qualifiedByName = "fromStatus")
-    @Mapping(target = "snapshotSummary", source = "snapshotSummary", qualifiedByName = "toJson")
+    @Mapping(target = "workspaceType", qualifiedByName = "fromWorkspaceType")
+    @Mapping(target = "status", qualifiedByName = "fromStatus")
+    @Mapping(target = "snapshotSummary", qualifiedByName = "toJson")
     SysRecycleBinDO toDO(SysRecycleBin entity);
 
     /**
@@ -73,9 +74,8 @@ public interface SysRecycleBinAssembler extends Assembler<SysRecycleBin, SysRecy
      * @since 1.0.0 - 2026-12-05
      */
     @Override
-    @Mapping(target = "snapshotSummary", source = "snapshotSummary", qualifiedByName = "toSummaryMap")
-    @Mapping(target = "bizTypeLabel", ignore = true)
-    @Mapping(target = "handlerAvailable", ignore = true)
+    @Mapping(target = "snapshotSummary", qualifiedByName = "toSummaryMap")
+    @Ignored(targets = {"bizTypeLabel", "handlerAvailable"})
     SysRecycleBinVO toVO(SysRecycleBinDO dataObject);
 
     /**

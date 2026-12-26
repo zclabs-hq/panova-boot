@@ -15,8 +15,8 @@ import cn.zclabs.panova.infrastructure.scaffold.mapstruct.MapStructConfiguration
 import cn.zclabs.panova.modules.system.application.dto.coderule.SysCodeSequenceSetDTO;
 import cn.zclabs.panova.modules.system.controller.vo.coderule.SysCodeSequenceVO;
 import cn.zclabs.panova.modules.system.domain.entity.SysCodeSequence;
+import org.mapstruct.Ignored;
 import org.mapstruct.Mapper;
-import org.mapstruct.Mapping;
 
 /**
  * 编码计数转换
@@ -46,6 +46,6 @@ public interface SysCodeSequenceAssembler {
      * @author payne.zhuang
      * @since 1.0.0 - 2026-04-26
      */
-    @Mapping(target = "updatedAt", ignore = true)
+    @Ignored(targets = "updatedAt")
     SysCodeSequence toEntity(SysCodeSequenceSetDTO.Item item);
 }

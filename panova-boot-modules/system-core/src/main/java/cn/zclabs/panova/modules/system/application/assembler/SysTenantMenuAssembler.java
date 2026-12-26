@@ -21,6 +21,7 @@ import cn.zclabs.panova.modules.system.controller.vo.tenant.menu.SysTenantMenuVO
 import cn.zclabs.panova.modules.system.domain.entity.SysTenantMenu;
 import cn.zclabs.panova.modules.system.infrastructure.persistence.dataobject.SysTenantMenuDO;
 import org.mapstruct.BeanMapping;
+import org.mapstruct.Ignored;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 import org.mapstruct.MappingTarget;
@@ -43,10 +44,7 @@ public interface SysTenantMenuAssembler extends Assembler<SysTenantMenu, SysTena
      * @since 1.0.0 - 2026-02-01
      */
     @Override
-    @Mapping(target = "defaultName", ignore = true)
-    @Mapping(target = "defaultIcon", ignore = true)
-    @Mapping(target = "defaultSort", ignore = true)
-    @Mapping(target = "defaultVisible", ignore = true)
+    @Ignored(targets = {"defaultName", "defaultIcon", "defaultSort", "defaultVisible"})
     SysTenantMenuVO toVO(SysTenantMenuDO dataObject);
 
     /**
@@ -81,10 +79,10 @@ public interface SysTenantMenuAssembler extends Assembler<SysTenantMenu, SysTena
      * @since 1.0.0 - 2026-02-01
      */
     @BeanMapping(ignoreByDefault = true)
-    @Mapping(target = "displayName", source = "displayName")
-    @Mapping(target = "iconOverride", source = "iconOverride")
-    @Mapping(target = "sortOverride", source = "sortOverride")
-    @Mapping(target = "visible", source = "visible")
+    @Mapping(target = "displayName")
+    @Mapping(target = "iconOverride")
+    @Mapping(target = "sortOverride")
+    @Mapping(target = "visible")
     void updateOverride(SysTenantMenuOverrideDTO dto, @MappingTarget SysTenantMenu relation);
 
     /**

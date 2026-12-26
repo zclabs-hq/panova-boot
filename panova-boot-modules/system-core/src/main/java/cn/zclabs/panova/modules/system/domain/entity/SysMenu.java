@@ -15,7 +15,9 @@ import cn.zclabs.panova.common.entity.BaseEntity;
 import cn.zclabs.panova.common.tree.FlatTreeBuilder;
 import cn.zclabs.panova.modules.system.api.enums.MenuType;
 import lombok.Getter;
+import lombok.NoArgsConstructor;
 import lombok.Setter;
+import lombok.experimental.SuperBuilder;
 
 import java.io.Serial;
 import java.util.List;
@@ -28,6 +30,8 @@ import java.util.List;
  */
 @Getter
 @Setter
+@SuperBuilder
+@NoArgsConstructor
 public class SysMenu extends BaseEntity {
 
     @Serial

@@ -22,6 +22,7 @@ import cn.zclabs.panova.modules.system.domain.entity.SysCustomFieldDef;
 import cn.zclabs.panova.modules.system.infrastructure.persistence.dataobject.SysCustomFieldDefDO;
 import org.apache.commons.lang3.ObjectUtils;
 import org.apache.commons.lang3.StringUtils;
+import org.mapstruct.Ignored;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 import org.mapstruct.Named;
@@ -80,7 +81,7 @@ public interface SysCustomFieldDefAssembler
      */
     @IgnoreIdField
     @IgnoreAuditAndVersionFields
-    @Mapping(target = "status", ignore = true)
+    @Ignored(targets = "status")
     @Override
     SysCustomFieldDef toCreateEntity(SysCustomFieldDefCreateDTO dto);
 
@@ -91,9 +92,7 @@ public interface SysCustomFieldDefAssembler
      * @since 1.0.0 - 2026-12-05
      */
     @IgnoreAuditFields
-    @Mapping(target = "entityCode", ignore = true)
-    @Mapping(target = "fieldKey", ignore = true)
-    @Mapping(target = "status", ignore = true)
+    @Ignored(targets = {"entityCode", "fieldKey", "status"})
     @Override
     SysCustomFieldDef toUpdateEntity(SysCustomFieldDefUpdateDTO dto);
 

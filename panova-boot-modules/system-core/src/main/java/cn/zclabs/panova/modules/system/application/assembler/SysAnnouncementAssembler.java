@@ -27,6 +27,7 @@ import cn.zclabs.panova.modules.system.domain.entity.SysFile;
 import cn.zclabs.panova.modules.system.domain.valueobject.MessageReceiverRule;
 import cn.zclabs.panova.modules.system.infrastructure.persistence.dataobject.SysAnnouncementDO;
 import org.mapstruct.BeanMapping;
+import org.mapstruct.Ignored;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 import org.mapstruct.Named;
@@ -67,13 +68,13 @@ public interface SysAnnouncementAssembler extends Assembler<SysAnnouncement, Sys
     @Override
     @IgnoreAuditFields
     @IgnoreDeletedField
-    @Mapping(target = "attachmentFileIds", source = "attachmentFileIds", qualifiedByName = "toJson")
-    @Mapping(target = "receiverScope", source = "receiverScope", qualifiedByName = "toJson")
+    @Mapping(target = "attachmentFileIds", qualifiedByName = "toJson")
+    @Mapping(target = "receiverScope", qualifiedByName = "toJson")
     @Mapping(target = "lockReceiverFlag", expression = "java(FlagUtils.toValue(entity.isLockReceiver()))")
-    @Mapping(target = "targetTenantIds", source = "targetTenantIds", qualifiedByName = "toJson")
-    @Mapping(target = "displayModes", source = "displayModes", qualifiedByName = "toJson")
+    @Mapping(target = "targetTenantIds", qualifiedByName = "toJson")
+    @Mapping(target = "displayModes", qualifiedByName = "toJson")
     @Mapping(target = "topFlag", expression = "java(FlagUtils.toValue(entity.isTop()))")
-    @Mapping(target = "notifyChannels", source = "notifyChannels", qualifiedByName = "toJson")
+    @Mapping(target = "notifyChannels", qualifiedByName = "toJson")
     SysAnnouncementDO toDO(SysAnnouncement entity);
 
     /**
@@ -85,7 +86,7 @@ public interface SysAnnouncementAssembler extends Assembler<SysAnnouncement, Sys
      * @since 1.0.0 - 2026-04-26
      */
     @Override
-    @Mapping(target = "attachments", ignore = true)
+    @Ignored(targets = "attachments")
     @Mapping(target = "lockReceiverFlag", expression = "java(FlagUtils.isTrue(dataObject.getLockReceiverFlag()))")
     @Mapping(target = "topFlag", expression = "java(FlagUtils.isTrue(dataObject.getTopFlag()))")
     SysAnnouncementVO toVO(SysAnnouncementDO dataObject);
@@ -138,8 +139,7 @@ public interface SysAnnouncementAssembler extends Assembler<SysAnnouncement, Sys
      * @since 1.0.0 - 2026-04-26
      */
     @Mapping(target = "top", source = "topped")
-    @Mapping(target = "content", ignore = true)
-    @Mapping(target = "attachments", ignore = true)
+    @Ignored(targets = {"content", "attachments"})
     SysAnnouncementBoardVO toBoardVO(SysAnnouncement announcement, Instant readAt, Instant receiptAt, boolean topped,
                                      boolean platform);
 

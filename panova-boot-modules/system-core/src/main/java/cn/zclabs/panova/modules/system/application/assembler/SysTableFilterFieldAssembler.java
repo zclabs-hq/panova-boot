@@ -27,6 +27,7 @@ import cn.zclabs.panova.modules.system.controller.vo.table.filter.SysTableFilter
 import cn.zclabs.panova.modules.system.domain.entity.SysTableFilterField;
 import cn.zclabs.panova.modules.system.infrastructure.persistence.dataobject.SysTableFilterFieldDO;
 import org.apache.commons.lang3.EnumUtils;
+import org.mapstruct.Ignored;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 import org.mapstruct.Named;
@@ -45,9 +46,7 @@ public interface SysTableFilterFieldAssembler
     Assembler.Command<SysTableFilterField, SysTableFilterFieldCreateDTO, SysTableFilterFieldUpdateDTO> {
 
     @Override
-    @Mapping(target = "allowedOperators", source = "allowedOperators")
-    @Mapping(target = "defaultValue", source = "defaultValue", qualifiedByName = "deserializeDefaultValue")
-    @Mapping(target = "queryRequired", source = "queryRequired")
+    @Mapping(target = "defaultValue", qualifiedByName = "deserializeDefaultValue")
     SysTableFilterFieldVO toVO(SysTableFilterFieldDO dataObject);
 
     /**
@@ -58,44 +57,27 @@ public interface SysTableFilterFieldAssembler
      * @author payne.zhuang
      * @since 1.0.0 - 2026-06-07
      */
-    @Mapping(target = "allowedOperators", source = "allowedOperators")
-    @Mapping(target = "defaultValue", source = "defaultValue", qualifiedByName = "deserializeDefaultValue")
-    @Mapping(target = "queryRequired", source = "queryRequired")
+    @Mapping(target = "defaultValue", qualifiedByName = "deserializeDefaultValue")
     SysTableFilterFieldVO toVO(SysTableFilterField entity);
 
     @Override
     @IgnoreIdField
     @IgnoreAuditAndVersionFields
-    @Mapping(target = "allowedOperators", source = "allowedOperators")
-    @Mapping(target = "valueKind", ignore = true)
-    @Mapping(target = "valueSource", ignore = true)
-    @Mapping(target = "valueSourceKey", ignore = true)
-    @Mapping(target = "defaultValue", source = "defaultValue", qualifiedByName = "serializeDefaultValue")
-    @Mapping(target = "queryRequired", source = "queryRequired")
-    @Mapping(target = "filterActive", ignore = true)
-    @Mapping(target = "submitTarget", ignore = true)
+    @Mapping(target = "defaultValue", qualifiedByName = "serializeDefaultValue")
+    @Ignored(targets = {"valueKind", "valueSource", "valueSourceKey", "filterActive", "submitTarget"})
     SysTableFilterField toCreateEntity(SysTableFilterFieldCreateDTO dto);
 
     @Override
     @IgnoreAuditFields
-    @Mapping(target = "id", ignore = true)
-    @Mapping(target = "allowedOperators", source = "allowedOperators")
-    @Mapping(target = "tableKey", ignore = true)
-    @Mapping(target = "fieldKey", ignore = true)
-    @Mapping(target = "valueKind", ignore = true)
-    @Mapping(target = "valueSource", ignore = true)
-    @Mapping(target = "valueSourceKey", ignore = true)
-    @Mapping(target = "defaultValue", source = "defaultValue", qualifiedByName = "serializeDefaultValue")
-    @Mapping(target = "queryRequired", source = "queryRequired")
-    @Mapping(target = "filterActive", ignore = true)
-    @Mapping(target = "submitTarget", ignore = true)
+    @Mapping(target = "defaultValue", qualifiedByName = "serializeDefaultValue")
+    @Ignored(targets = {"id", "tableKey", "fieldKey", "valueKind", "valueSource", "valueSourceKey",
+        "filterActive", "submitTarget"})
     SysTableFilterField toUpdateEntity(SysTableFilterFieldUpdateDTO dto);
 
     @Override
     @IgnoreAuditFields
     @IgnoreDeletedField
     @IgnoreTenantField
-    @Mapping(target = "queryRequired", source = "queryRequired")
     SysTableFilterFieldDO toDO(SysTableFilterField entity);
 
     /**
@@ -126,7 +108,7 @@ public interface SysTableFilterFieldAssembler
     @Mapping(target = "queryRequired", constant = "false")
     @Mapping(target = "basicBarWidth", source = "spec.layoutSpan")
     @Mapping(target = "basicBarMaxWidth", source = "spec.layoutSpanMax")
-    @Mapping(target = "invalidReason", ignore = true)
+    @Ignored(targets = "invalidReason")
     @Mapping(target = "configuration", source = "configuration")
     SysTableFilterCandidateFieldVO toCandidate(FilterFieldDefinition spec,
                                                SysTableFilterCandidateFieldVO.ConfigurationState configuration);
@@ -236,7 +218,7 @@ public interface SysTableFilterFieldAssembler
         defaultExpression = "java(spec.layoutSpanMax())")
     @Mapping(target = "submitTarget", source = "submitTo")
     @Mapping(target = "queryProperty", source = "spec.property")
-    @Mapping(target = "options", ignore = true)
+    @Ignored(targets = "options")
     SysTableFilterInitFieldVO toRuntimeVO(SysTableFilterFieldVO config, FilterFieldDefinition spec,
                                           FilterSubmitTarget submitTo);
 

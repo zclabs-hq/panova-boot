@@ -34,6 +34,7 @@ import cn.zclabs.panova.modules.system.domain.model.TenantPlanDistribution;
 import cn.zclabs.panova.modules.system.domain.repository.*;
 import cn.zclabs.panova.plugins.log.storage.api.LogStorage;
 import cn.zclabs.panova.plugins.log.storage.api.dto.*;
+import cn.zclabs.panova.plugins.log.storage.api.enums.LogExceptionType;
 import cn.zclabs.panova.plugins.log.storage.api.enums.LogLoginAction;
 import cn.zclabs.panova.plugins.log.storage.api.enums.LogResult;
 import lombok.RequiredArgsConstructor;
@@ -87,7 +88,7 @@ public class SysDashboardService {
     private static final int TENANT_GROWTH_DAYS = 30;
 
     /**
-     * 接口与异常趋势统计天数
+     * 接口与系统异常趋势统计天数
      */
     private static final int API_TREND_DAYS = 7;
 
@@ -332,7 +333,7 @@ public class SysDashboardService {
     }
 
     /**
-     * 统计近 7 天的接口与异常数量，以及当天的登录结果
+     * 统计近 7 天的接口与系统异常数量，以及当天的登录结果
      *
      * @param logStorage 可选日志存储插件
      * @param today      当前基准日期
@@ -365,8 +366,10 @@ public class SysDashboardService {
         return DateTimeUtils.fillDailySeries(startDate, API_TREND_DAYS, day -> {
             long apiCount = countPlatformLog(logStorage, day, "接口", common -> logStorage.findPageApi(
                 LogApiStorageQueryDTO.builder().common(common).page(firstPage(1)).build()));
-            long exceptionCount = countPlatformLog(logStorage, day, "异常", common -> logStorage.findPageException(
-                LogExceptionStorageQueryDTO.builder().common(common).page(firstPage(1)).build()));
+            long exceptionCount = LogExceptionType.SYSTEM_TYPES.stream()
+                .mapToLong(type -> countPlatformLog(logStorage, day, type, common -> logStorage.findPageException(
+                    LogExceptionStorageQueryDTO.builder().common(common).page(firstPage(1)).exceptionType(type).build())))
+                .sum();
             var counts = LogDashboardDayDTO.builder()
                 .date(day)
                 .apiCount(apiCount)

@@ -19,6 +19,7 @@ import cn.zclabs.panova.common.context.OriginContext;
 import cn.zclabs.panova.common.context.UserContextHolder;
 import cn.zclabs.panova.common.enums.ResultCode;
 import cn.zclabs.panova.common.exception.BizException;
+import cn.zclabs.panova.infrastructure.ipregion.IpRegionLookup;
 import cn.zclabs.panova.infrastructure.log.login.LoginLogRecorder;
 import cn.zclabs.panova.infrastructure.security.session.RequestPermissionCache;
 import cn.zclabs.panova.infrastructure.security.session.SessionContextCache;
@@ -60,6 +61,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -135,7 +137,11 @@ class SysImpersonationSessionServiceTest {
     @BeforeEach
     void setUp() {
         ipContext = new EmptyIpRegionLookupContext();
-        service = new SysImpersonationSessionService(
+        service = createService(ipContext.lookup());
+    }
+
+    private SysImpersonationSessionService createService(IpRegionLookup lookup) {
+        return new SysImpersonationSessionService(
             sysImpersonationSessionRepository,
             sysTenantRepository,
             sysTenantUserRepository,
@@ -143,7 +149,7 @@ class SysImpersonationSessionServiceTest {
             new SysImpersonationSessionAssemblerImpl(),
             sysSettingValueService,
             loginLogRecorder,
-            ipContext.lookup(),
+            lookup,
             sessionContextCache,
             sessionRevocationManager);
     }
@@ -196,6 +202,19 @@ class SysImpersonationSessionServiceTest {
 
     @Test
     void startPersistsIpAndEmptyRegionWhenProviderMissing() {
+        verifyStoredRegion(service, Chars.EMPTY);
+    }
+
+    @Test
+    void startPreservesLongRegion() {
+        String region = "Netherlands|North Holland|Amsterdam|"
+            + "CIRA Canadian Internet Registration Authority Autorit Canadienne pour les enregistrements Internet";
+        IpRegionLookup lookup = mock(IpRegionLookup.class);
+        when(lookup.searchFormatted("127.0.0.1")).thenReturn(region);
+        verifyStoredRegion(createService(lookup), region);
+    }
+
+    private void verifyStoredRegion(SysImpersonationSessionService sessionService, String region) {
         when(sysImpersonationSessionRepository.findActiveByTokenHashOrActorUserId(any(), eq(ACTOR_USER_ID)))
             .thenReturn(List.of());
         prepareStartDependencies();
@@ -205,13 +224,13 @@ class SysImpersonationSessionServiceTest {
              MockedStatic<SaManager> saManager = org.mockito.Mockito.mockStatic(SaManager.class)) {
             saManager.when(SaManager::getConfig).thenReturn(new SaTokenConfig());
 
-            service.start(startRequest());
+            sessionService.start(startRequest());
 
             ArgumentCaptor<SysImpersonationSession> captor = ArgumentCaptor.forClass(SysImpersonationSession.class);
             verify(sysImpersonationSessionRepository).save(captor.capture());
             SysImpersonationSession saved = captor.getValue();
             assertEquals("127.0.0.1", saved.getClientIp());
-            assertEquals(Chars.EMPTY, saved.getClientRegion());
+            assertEquals(region, saved.getClientRegion());
             assertEquals("test-agent", saved.getUserAgent());
             assertEquals(ACTOR_USER_ID, saved.getActorUserId());
             assertEquals(TARGET_USER_ID, saved.getTargetUserId());

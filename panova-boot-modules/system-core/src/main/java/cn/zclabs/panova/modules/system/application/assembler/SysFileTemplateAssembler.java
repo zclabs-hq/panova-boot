@@ -129,13 +129,13 @@ public interface SysFileTemplateAssembler {
      * @since 1.0.0 - 2026-09-13
      */
     @BeanMapping(ignoreByDefault = true)
-    @Mapping(target = "name", source = "name")
-    @Mapping(target = "description", source = "description")
-    @Mapping(target = "fileId", source = "fileId", nullValuePropertyMappingStrategy = NullValuePropertyMappingStrategy.IGNORE)
-    @Mapping(target = "archiveFile", source = "archiveFile")
-    @Mapping(target = "sort", source = "sort")
-    @Mapping(target = "status", source = "status")
-    @Mapping(target = "version", source = "version")
+    @Mapping(target = "name")
+    @Mapping(target = "description")
+    @Mapping(target = "fileId", nullValuePropertyMappingStrategy = NullValuePropertyMappingStrategy.IGNORE)
+    @Mapping(target = "archiveFile")
+    @Mapping(target = "sort")
+    @Mapping(target = "status")
+    @Mapping(target = "version")
     void updateEntity(SysFileTemplateUpdateDTO dto, @MappingTarget SysFileTemplate entity);
 
     /**
@@ -218,9 +218,8 @@ public interface SysFileTemplateAssembler {
     @Mapping(target = "archiveFile", expression = "java(FlagUtils.isTrue(template.getArchiveFile()))")
     @Mapping(target = "fileName", source = "file.originalName")
     @Mapping(target = "fileSize", source = "file.sizeBytes")
-    @Mapping(target = "customFields", ignore = true)
-    @Mapping(target = "timeFields", ignore = true)
     @Mapping(target = "variants", expression = "java(List.of())")
+    @Ignored(targets = {"customFields", "timeFields"})
     SysAvailableTemplateVO toAvailableImport(SysFileTemplate template, SysFile file, ImportTemplateConfig config,
                                              ImportPurpose importPurpose);
 

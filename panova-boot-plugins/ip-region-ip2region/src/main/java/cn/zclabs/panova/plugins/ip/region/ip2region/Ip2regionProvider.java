@@ -25,8 +25,7 @@ import java.io.IOException;
 import java.io.InputStream;
 
 /**
- * ip2region 离线查询；库内原始文本为 {@code 国家|区域|省份|城市|ISP}，缺失段写 {@code 0}；
- * 本类负责把它解析成 {@link IpRegionDTO}，区域段不进结果，ip2region 不提供国家编码
+ * 使用 ip2region 离线库查询 IPv4 和 IPv6 归属地，返回 {@link IpRegionDTO}
  *
  * @author payne.zhuang
  * @since 1.0.0 - 2026-05-23
@@ -35,7 +34,7 @@ import java.io.InputStream;
 public class Ip2regionProvider implements IpRegionProvider {
 
     /**
-     * 库内原始文本的段数：国家、区域、省份、城市、ISP
+     * 离线库每条归属地记录的字段数
      */
     private static final int RAW_SEGMENTS = 5;
 
@@ -47,17 +46,22 @@ public class Ip2regionProvider implements IpRegionProvider {
     /**
      * 原始文本中省份段下标
      */
-    private static final int PROVINCE_INDEX = 2;
+    private static final int PROVINCE_INDEX = 1;
 
     /**
      * 原始文本中城市段下标
      */
-    private static final int CITY_INDEX = 3;
+    private static final int CITY_INDEX = 2;
 
     /**
      * 原始文本中运营商段下标
      */
-    private static final int ISP_INDEX = 4;
+    private static final int ISP_INDEX = 3;
+
+    /**
+     * 原始文本中国家编码段下标
+     */
+    private static final int COUNTRY_CODE_INDEX = 4;
 
     /**
      * IPv4 离线库的类路径，固定为 {@code ip2region/v4.xdb}
@@ -129,7 +133,7 @@ public class Ip2regionProvider implements IpRegionProvider {
     }
 
     /**
-     * 把 {@code 国家|区域|省份|城市|ISP} 解析成结构化结果；{@code 0} 段视为缺失，段数不足时按缺失处理
+     * 按 {@code 国家|省份|城市|运营商|国家编码} 解析归属地，缺失、空白或值为 {@code 0} 的字段留空
      *
      * @param raw 库内原始文本，允许空
      * @return {@link IpRegionDTO} 结构化归属地
@@ -146,6 +150,7 @@ public class Ip2regionProvider implements IpRegionProvider {
             .province(segment(segments, PROVINCE_INDEX))
             .city(segment(segments, CITY_INDEX))
             .isp(segment(segments, ISP_INDEX))
+            .countryCode(segment(segments, COUNTRY_CODE_INDEX))
             .build();
     }
 

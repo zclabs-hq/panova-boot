@@ -320,7 +320,7 @@ public class LoginLogRecorder {
      * @param userId      事件主体用户 ID
      * @param account     事件主体账号，调用方没有账号时为空
      * @param tenantId    事件主体租户，切换租户时为目标租户
-     * @param loginDevice 登录端，退出时为空
+     * @param loginDevice 会话登录端，缺少会话记录时可为空
      * @author payne.zhuang
      * @since 1.0.0 - 2026-05-02
      */

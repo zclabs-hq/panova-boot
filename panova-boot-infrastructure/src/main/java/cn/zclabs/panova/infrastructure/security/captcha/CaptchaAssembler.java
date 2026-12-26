@@ -15,6 +15,7 @@ import cloud.tianai.captcha.application.vo.ImageCaptchaVO;
 import cloud.tianai.captcha.validator.common.model.dto.ImageCaptchaTrack;
 import cn.zclabs.panova.infrastructure.scaffold.mapstruct.MapStructConfiguration;
 import org.altcha.altcha.v2.Altcha;
+import org.mapstruct.Ignored;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 import org.mapstruct.MappingConstants;
@@ -84,11 +85,7 @@ public interface CaptchaAssembler {
      * @since 1.0.0 - 2026-03-15
      */
     @Mapping(target = "trackList", source = "points")
-    @Mapping(target = "templateImageWidth", ignore = true)
-    @Mapping(target = "templateImageHeight", ignore = true)
-    @Mapping(target = "left", ignore = true)
-    @Mapping(target = "top", ignore = true)
-    @Mapping(target = "data", ignore = true)
+    @Ignored(targets = {"templateImageWidth", "templateImageHeight", "left", "top", "data"})
     ImageCaptchaTrack toImageCaptchaTrack(BehaviorCaptchaTrack track);
 
     /**

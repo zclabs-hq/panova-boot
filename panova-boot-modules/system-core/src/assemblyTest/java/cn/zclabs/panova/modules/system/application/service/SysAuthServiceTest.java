@@ -270,6 +270,7 @@ class SysAuthServiceTest {
         SessionContextCache sessions = mock(SessionContextCache.class);
         RefreshTokenManager refresh = mock(RefreshTokenManager.class);
         ApplicationEventPublisher events = mock(ApplicationEventPublisher.class);
+        LoginLogRecorder recorder = mock(LoginLogRecorder.class);
         SysAuthService service = new SysAuthService(mock(SysIdentityRepository.class), roles,
             mock(SysTenantRepository.class),
             members, mock(SysUserPositionRepository.class), users,
@@ -282,7 +283,7 @@ class SysAuthServiceTest {
             mock(BehaviorCaptchaManager.class), mock(CaptchaPassTokenManager.class), mock(LoginLockManager.class),
             mock(OAuthBindTokenManager.class), mock(PowChallengeManager.class),
             mock(PreAuthTokenManager.class), refresh, sessions,
-            userCache, mock(LoginLogRecorder.class),
+            userCache, recorder,
             new SysAuthCaptchaAssemblerImpl(), new SysIdentityAssemblerImpl());
         UserContext.Session previous = UserContext.Session.tenant(10L, 100L, null, null, null)
             .withDeviceType(LoginDevice.WEB.name());
@@ -302,7 +303,7 @@ class SysAuthServiceTest {
         when(menus.listGrantedPermissions(eq(USER_ID), any(), eq(20L))).thenReturn(List.of("new:permission"));
         when(logins.refreshTtl(LoginDevice.WEB, false)).thenReturn(Duration.ofHours(1));
         when(refresh.issue(USER_ID, 20L, LoginDevice.WEB.name(), Duration.ofHours(1))).thenReturn(REFRESH_TOKEN);
-        return new SwitchSetup(service, members, sessions, userCache, events, request, logins, refresh);
+        return new SwitchSetup(service, members, sessions, userCache, events, request, logins, refresh, recorder);
     }
 
     /**
@@ -316,13 +317,33 @@ class SysAuthServiceTest {
      * @param request 本请求权限缓存
      * @param logins 登录会话服务
      * @param refresh 刷新令牌管理器
+     * @param recorder 登录日志记录器
      * @author payne.zhuang
      * @since 1.0.0 - 2026-03-01
      */
     private record SwitchSetup(SysAuthService service, SysTenantUserRepository members,
                                SessionContextCache sessions, UserContextCache userCache,
                                ApplicationEventPublisher events, RequestPermissionCache request,
-                               SysLoginSessionService logins, RefreshTokenManager refresh) {
+                               SysLoginSessionService logins, RefreshTokenManager refresh, LoginLogRecorder recorder) {
+    }
+
+    @ParameterizedTest
+    @EnumSource(LoginDevice.class)
+    void logoutRecordsOriginalSessionDevice(LoginDevice device) {
+        SwitchSetup setup = prepareSwitch();
+        when(setup.logins().getActiveByAccessToken(ACCESS_TOKEN)).thenReturn(
+            SysLoginSession.builder().id(11L).loginDevice(device.name()).build());
+
+        try (MockedStatic<StpUtil> stp = org.mockito.Mockito.mockStatic(StpUtil.class)) {
+            stp.when(StpUtil::isLogin).thenReturn(true);
+            stp.when(StpUtil::getLoginIdAsLong).thenReturn(USER_ID);
+            stp.when(StpUtil::getTokenValue).thenReturn(ACCESS_TOKEN);
+            setup.service().logout(null);
+        }
+
+        ArgumentCaptor<LoginLogRecorder.Session> record = ArgumentCaptor.forClass(LoginLogRecorder.Session.class);
+        verify(setup.recorder()).loggedOut(record.capture());
+        assertEquals(device.name(), record.getValue().loginDevice());
     }
 
     /**
@@ -501,7 +522,7 @@ class SysAuthServiceTest {
         when(sysLoginSessionService.refreshTtl(device, rememberMe)).thenReturn(Duration.ofDays(7));
         when(refreshTokenManager.issue(USER_ID, null, device.name(), Duration.ofDays(7))).thenReturn(REFRESH_TOKEN);
         PreviousLogin previousLogin = new PreviousLogin(
-            Instant.parse("2026-11-18T10:42:00Z"), "1.1.1.1", "Australia|Brisbane|AU");
+            Instant.parse("2026-11-18T10:42:00Z"), "1.1.1.1", "Australia|Queensland|Brisbane");
         when(sysLoginSessionService.recordLogin(any())).thenReturn(previousLogin);
         SysSettingValueService settings = mock(SysSettingValueService.class);
         when(settings.getPlatformIpBlockSetting()).thenReturn(IpBlockSetting.defaultSetting());
@@ -600,7 +621,7 @@ class SysAuthServiceTest {
         when(refresh.issue(USER_ID, 20L, "MINI_PROGRAM", miniTtl)).thenReturn(REFRESH_TOKEN);
         when(userCache.loadAndSave(eq(20L), any())).thenReturn(context("TENANT_ADMIN"));
         PreviousLogin previousLogin = new PreviousLogin(
-            Instant.parse("2026-11-18T10:42:00Z"), "1.1.1.1", "Australia|Brisbane|AU");
+            Instant.parse("2026-11-18T10:42:00Z"), "1.1.1.1", "Australia|Queensland|Brisbane");
         when(logins.recordLogin(any())).thenReturn(previousLogin);
         SysAuthOAuthLoginDTO login = new SysAuthOAuthLoginDTO();
         login.setCode("mini-code");

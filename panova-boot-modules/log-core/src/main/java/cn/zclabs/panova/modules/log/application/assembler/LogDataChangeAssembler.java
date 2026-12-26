@@ -17,6 +17,7 @@ import cn.zclabs.panova.modules.log.controller.vo.datachange.LogDataChangeVO;
 import cn.zclabs.panova.modules.log.domain.entity.LogDataChange;
 import cn.zclabs.panova.modules.log.domain.model.LogFieldChange;
 import cn.zclabs.panova.modules.log.domain.policy.LogContextPolicy;
+import org.mapstruct.Ignored;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 
@@ -39,7 +40,7 @@ public interface LogDataChangeAssembler {
      * @author payne.zhuang
      * @since 1.0.0 - 2026-05-05
      */
-    @Mapping(target = "changes", ignore = true)
+    @Ignored(targets = "changes")
     @Mapping(target = "effectiveUserName",
         expression = "java(LogContextPolicy.textOf(entity.context(), LogContextPolicy.EFFECTIVE_USER_NAME))")
     LogDataChangeVO toVO(LogDataChange entity);
@@ -63,6 +64,6 @@ public interface LogDataChangeAssembler {
      * @author payne.zhuang
      * @since 1.0.0 - 2026-05-05
      */
-    @Mapping(target = "changedFields", source = "changedFields", defaultExpression = "java(List.of())")
+    @Mapping(target = "changedFields", defaultExpression = "java(List.of())")
     DataChangeHistoryItemDTO toHistoryItem(LogDataChange change);
 }

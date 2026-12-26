@@ -21,6 +21,7 @@ import cn.zclabs.panova.modules.system.controller.vo.tenant.SysTenantVO;
 import cn.zclabs.panova.modules.system.controller.vo.user.SysUserVO;
 import cn.zclabs.panova.modules.system.domain.entity.SysTenant;
 import cn.zclabs.panova.modules.system.infrastructure.persistence.dataobject.SysTenantDO;
+import org.mapstruct.Ignored;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 
@@ -44,12 +45,8 @@ public interface SysTenantAssembler
      */
     @IgnoreIdField
     @IgnoreAuditAndVersionFields
-    @Mapping(target = "status", ignore = true)
+    @Ignored(targets = {"status", "planName", "graceDays", "planQuotas", "quotaOverrides"})
     @Override
-    @Mapping(target = "planName", ignore = true)
-    @Mapping(target = "graceDays", ignore = true)
-    @Mapping(target = "planQuotas", ignore = true)
-    @Mapping(target = "quotaOverrides", ignore = true)
     SysTenant toCreateEntity(SysTenantCreateDTO dto);
 
     /**
@@ -61,14 +58,8 @@ public interface SysTenantAssembler
      * @since 1.0.0 - 2026-02-01
      */
     @IgnoreAuditFields
-    @Mapping(target = "status", ignore = true)
-    @Mapping(target = "code", ignore = true)
-    @Mapping(target = "ownerUserId", ignore = true)
+    @Ignored(targets = {"status", "code", "ownerUserId", "planName", "graceDays", "planQuotas", "quotaOverrides"})
     @Override
-    @Mapping(target = "planName", ignore = true)
-    @Mapping(target = "graceDays", ignore = true)
-    @Mapping(target = "planQuotas", ignore = true)
-    @Mapping(target = "quotaOverrides", ignore = true)
     SysTenant toUpdateEntity(SysTenantUpdateDTO dto);
 
     /**
@@ -79,7 +70,7 @@ public interface SysTenantAssembler
      * @author payne.zhuang
      * @since 1.0.0 - 2026-02-01
      */
-    @Mapping(target = "usage", ignore = true)
+    @Ignored(targets = "usage")
     @Mapping(target = "quotaOverrides", qualifiedByName = "quotasToNode")
     SysTenantVO toVO(SysTenant entity);
 
@@ -95,9 +86,7 @@ public interface SysTenantAssembler
     @IgnoreAuditFields
     @IgnoreDeletedField
     @IgnoreTenantField
-    @Mapping(target = "planName", ignore = true)
-    @Mapping(target = "graceDays", ignore = true)
-    @Mapping(target = "planQuotas", ignore = true)
+    @Ignored(targets = {"planName", "graceDays", "planQuotas"})
     SysTenantDO toDO(SysTenant entity);
 
     /**
@@ -108,7 +97,6 @@ public interface SysTenantAssembler
      */
     @Override
     @Mapping(target = "graceDays", defaultValue = "0")
-    @Mapping(target = "planQuotas", source = "planQuotas")
     SysTenant toEntity(SysTenantDO dataObject);
 
     /**
@@ -119,7 +107,7 @@ public interface SysTenantAssembler
      */
     @Override
     @Mapping(target = "graceDays", defaultValue = "0")
-    @Mapping(target = "usage", ignore = true)
+    @Ignored(targets = "usage")
     @Mapping(target = "quotaOverrides", qualifiedByName = "storedQuotasToNode")
     SysTenantVO toVO(SysTenantDO dataObject);
 

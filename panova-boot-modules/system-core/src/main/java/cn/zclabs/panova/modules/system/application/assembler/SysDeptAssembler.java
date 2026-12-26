@@ -19,8 +19,8 @@ import cn.zclabs.panova.modules.system.controller.vo.dept.SysDeptTreeVO;
 import cn.zclabs.panova.modules.system.controller.vo.dept.SysDeptVO;
 import cn.zclabs.panova.modules.system.domain.entity.SysDept;
 import cn.zclabs.panova.modules.system.infrastructure.persistence.dataobject.SysDeptDO;
+import org.mapstruct.Ignored;
 import org.mapstruct.Mapper;
-import org.mapstruct.Mapping;
 
 /**
  * 部门对象转换器（MapStruct）
@@ -75,7 +75,7 @@ public interface SysDeptAssembler
      * @author payne.zhuang
      * @since 1.0.0 - 2026-02-15
      */
-    @Mapping(target = "children", ignore = true)
+    @Ignored(targets = "children")
     SysDeptTreeVO toTreeVO(SysDeptDO dataObject);
 
     /**

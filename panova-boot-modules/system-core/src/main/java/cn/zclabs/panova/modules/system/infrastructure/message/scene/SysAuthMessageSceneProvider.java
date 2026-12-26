@@ -91,7 +91,7 @@ public class SysAuthMessageSceneProvider implements MessageSceneProvider {
         .priority(MessagePriority.IMPORTANT)
         .variable("loginTime", MessageVariableType.DATETIME, "2026-12-06T12:00:00Z")
         .variable("clientIp", MessageVariableType.STRING, 64, "203.0.113.10")
-        .variable("clientRegion", MessageVariableType.STRING, 128, "中国|浙江|杭州")
+        .variable("clientRegion", MessageVariableType.STRING, 256, "中国|浙江|杭州")
         .enumVariable("loginDevice", "security.login.unusual.device", "WEB")
         .variable("deviceSummary", MessageVariableType.STRING, 128, "macOS / Chrome")
         .variable("workspaceName", MessageVariableType.STRING, 128, "平台后台")

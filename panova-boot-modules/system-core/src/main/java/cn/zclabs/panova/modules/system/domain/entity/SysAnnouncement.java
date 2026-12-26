@@ -17,7 +17,9 @@ import cn.zclabs.panova.common.exception.BizException;
 import cn.zclabs.panova.modules.system.api.enums.*;
 import cn.zclabs.panova.modules.system.domain.valueobject.MessageReceiverRule;
 import lombok.Getter;
+import lombok.NoArgsConstructor;
 import lombok.Setter;
+import lombok.experimental.SuperBuilder;
 import org.apache.commons.lang3.StringUtils;
 
 import java.io.Serial;
@@ -34,6 +36,8 @@ import java.util.List;
  */
 @Getter
 @Setter
+@SuperBuilder
+@NoArgsConstructor
 public class SysAnnouncement extends BaseEntity {
 
     @Serial
@@ -250,7 +254,19 @@ public class SysAnnouncement extends BaseEntity {
      * @since 1.0.0 - 2026-04-25
      */
     public void setPublishError(String error) {
-        this.publishError = StringUtils.abbreviate(error, SysMessage.ERROR_MAX);
+        this.publishError = abbreviatePublishError(error);
+    }
+
+    /**
+     * 将发布错误限制在公告表允许的长度内
+     *
+     * @param error 原始错误信息
+     * @return {@link String} 错误摘要，原值为空时返回 null
+     * @author payne.zhuang
+     * @since 1.0.0 - 2026-12-26
+     */
+    private static String abbreviatePublishError(String error) {
+        return StringUtils.abbreviate(error, SysMessage.ERROR_MAX);
     }
 
     /**
@@ -304,6 +320,31 @@ public class SysAnnouncement extends BaseEntity {
         }
         if (topUntil != null && !topUntil.isAfter(now)) {
             throw BizException.i18n("message.announcement.top-until.invalid");
+        }
+    }
+
+    /**
+     * 构建公告时不会调用实体的 setter，发布错误也要按相同的长度限制截断
+     *
+     * @param <C> 公告类型
+     * @param <B> 构建器类型
+     * @author payne.zhuang
+     * @since 1.0.0 - 2026-12-26
+     */
+    public abstract static class SysAnnouncementBuilder<C extends SysAnnouncement, B extends SysAnnouncementBuilder<C, B>>
+            extends BaseEntity.BaseEntityBuilder<C, B> {
+
+        /**
+         * 设置发布错误摘要
+         *
+         * @param error 原始错误信息
+         * @return {@code B} 当前构建器
+         * @author payne.zhuang
+         * @since 1.0.0 - 2026-12-26
+         */
+        public B publishError(String error) {
+            this.publishError = abbreviatePublishError(error);
+            return self();
         }
     }
 }

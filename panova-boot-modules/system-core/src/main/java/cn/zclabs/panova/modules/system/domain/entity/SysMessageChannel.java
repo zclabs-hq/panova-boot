@@ -16,7 +16,9 @@ import cn.zclabs.panova.common.enums.CommonStatus;
 import cn.zclabs.panova.common.enums.MessageChannel;
 import cn.zclabs.panova.common.util.FlagUtils;
 import lombok.Getter;
+import lombok.NoArgsConstructor;
 import lombok.Setter;
+import lombok.experimental.SuperBuilder;
 
 import java.io.Serial;
 
@@ -30,6 +32,8 @@ import java.io.Serial;
  */
 @Getter
 @Setter
+@SuperBuilder
+@NoArgsConstructor
 public class SysMessageChannel extends BaseEntity {
 
     @Serial

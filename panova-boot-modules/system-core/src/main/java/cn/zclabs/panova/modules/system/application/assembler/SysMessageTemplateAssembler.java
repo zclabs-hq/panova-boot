@@ -95,12 +95,12 @@ public interface SysMessageTemplateAssembler {
      * @since 1.0.0 - 2026-04-12
      */
     @BeanMapping(ignoreByDefault = true)
-    @Mapping(target = "name", source = "name", qualifiedByName = "trim")
-    @Mapping(target = "locales", source = "locales", qualifiedByName = "trimLocales")
-    @Mapping(target = "defaultLocale", source = "defaultLocale", qualifiedByName = "trim")
-    @Mapping(target = "contents", source = "contents")
-    @Mapping(target = "smsChannelCode", source = "smsChannelCode", qualifiedByName = "trimToNull")
-    @Mapping(target = "remark", source = "remark", qualifiedByName = "trimToNull")
+    @Mapping(target = "name", qualifiedByName = "trim")
+    @Mapping(target = "locales", qualifiedByName = "trimLocales")
+    @Mapping(target = "defaultLocale", qualifiedByName = "trim")
+    @Mapping(target = "contents")
+    @Mapping(target = "smsChannelCode", qualifiedByName = "trimToNull")
+    @Mapping(target = "remark", qualifiedByName = "trimToNull")
     void updateEntity(SysMessageTemplateUpdateDTO updateDTO, @MappingTarget SysMessageTemplate template);
 
     /**
@@ -112,13 +112,13 @@ public interface SysMessageTemplateAssembler {
      * @since 1.0.0 - 2026-04-12
      */
     @BeanMapping(ignoreByDefault = true)
-    @Mapping(target = "title", source = "title", qualifiedByName = "trimToNull")
-    @Mapping(target = "body", source = "body", qualifiedByName = "blankToNull")
-    @Mapping(target = "editorDocument", source = "editorDocument")
-    @Mapping(target = "preview", source = "preview", qualifiedByName = "trimToNull")
-    @Mapping(target = "providerTemplateCode", source = "providerTemplateCode", qualifiedByName = "trimToNull")
-    @Mapping(target = "signName", source = "signName", qualifiedByName = "trimToNull")
-    @Mapping(target = "paramMapping", source = "paramMapping")
+    @Mapping(target = "title", qualifiedByName = "trimToNull")
+    @Mapping(target = "body", qualifiedByName = "blankToNull")
+    @Mapping(target = "editorDocument")
+    @Mapping(target = "preview", qualifiedByName = "trimToNull")
+    @Mapping(target = "providerTemplateCode", qualifiedByName = "trimToNull")
+    @Mapping(target = "signName", qualifiedByName = "trimToNull")
+    @Mapping(target = "paramMapping")
     MessageTemplateContent toContent(SysMessageTemplateContentDTO content);
 
     /**
@@ -198,8 +198,7 @@ public interface SysMessageTemplateAssembler {
      * @since 1.0.0 - 2026-04-12
      */
     @Mapping(target = "name", source = "template.name", qualifiedByName = "templateName")
-    @Mapping(target = "contents", ignore = true)
-    @Mapping(target = "variables", ignore = true)
+    @Ignored(targets = {"contents", "variables"})
     SysMessageTemplateVO toVO(SysMessageTemplate template, boolean preset, boolean readonly,
                               List<SysMessageTemplateVO.Scene> scenes, List<MessageChannel> channels,
                               String sceneSmsChannel);
@@ -311,9 +310,8 @@ public interface SysMessageTemplateAssembler {
      * @author payne.zhuang
      * @since 1.0.0 - 2026-04-12
      */
-    @Mapping(target = "sample", ignore = true)
-    @Mapping(target = "maxLength", ignore = true)
     @Mapping(target = "builtIn", constant = "true")
+    @Ignored(targets = {"sample", "maxLength"})
     SysMessageTemplateVO.Variable toBuiltInVariableVO(MessageSceneDefinition.Variable variable, String label);
 
     /**

@@ -15,6 +15,10 @@
             SELECT CAST(recorded_at AT TIME ZONE #{zoneId} AS DATE), 0, COUNT(*), 0, 0
             FROM log_exception
             WHERE recorded_at &gt;= #{since} AND recorded_at &lt; #{until}
+              AND exception_type IN
+              <foreach collection="types" item="type" open="(" separator="," close=")">
+                  #{type}
+              </foreach>
             GROUP BY 1
             UNION ALL
             SELECT CAST(recorded_at AT TIME ZONE #{zoneId} AS DATE), 0, 0, COUNT(*),

@@ -17,7 +17,9 @@ import cn.zclabs.panova.modules.system.api.enums.TenantQuotaType;
 import cn.zclabs.panova.modules.system.api.enums.TenantStatus;
 import cn.zclabs.panova.modules.system.domain.valueobject.TenantQuotas;
 import lombok.Getter;
+import lombok.NoArgsConstructor;
 import lombok.Setter;
+import lombok.experimental.SuperBuilder;
 
 import java.io.Serial;
 import java.time.LocalDate;
@@ -32,6 +34,8 @@ import java.util.Objects;
  */
 @Getter
 @Setter
+@SuperBuilder
+@NoArgsConstructor
 public class SysTenant extends BaseEntity {
 
     @Serial

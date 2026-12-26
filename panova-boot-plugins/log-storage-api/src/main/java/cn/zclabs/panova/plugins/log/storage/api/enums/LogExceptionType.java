@@ -13,6 +13,8 @@ package cn.zclabs.panova.plugins.log.storage.api.enums;
 
 import cn.zclabs.panova.common.enums.ContractEnum;
 
+import java.util.List;
+
 /**
  * 异常分类，对应 log_exception.exception_type 的 CHECK 集合；只用于异常日志，不作操作或登录结果
  *
@@ -55,5 +57,8 @@ public enum LogExceptionType {
     /**
      * 入参校验失败
      */
-    VALIDATION
+    VALIDATION;
+
+    /** 平台概览只统计依赖故障、代码缺陷和未归类的运行时异常 */
+    public static final List<String> SYSTEM_TYPES = List.of(DEPENDENCY.name(), BUG.name(), UNEXPECTED.name());
 }

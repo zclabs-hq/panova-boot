@@ -130,6 +130,7 @@ class ModularFlywayMigrationTest {
         List<Path> productionScripts = new ArrayList<>(List.of(
             Path.of(baseDir.toString(), "V1.0.0_1__init_schema.sql"),
             Path.of(baseDir.toString(), "V1.0.0_2__seed_data.sql"),
+            Path.of(baseDir.toString(), "V1.0.0_3__expand_session_client_region.sql"),
             Path.of(baseDir.toString(), "R__log_data_change_capture.sql")));
         for (Path root : ModuleSources.roots()) {
             Path dir = Path.of(root.toString(), "src/main/resources/db/module-migration");
@@ -165,6 +166,7 @@ class ModularFlywayMigrationTest {
                 .containsExactlyInAnyOrder(
                     "V1.0.0_1__init_schema.sql",
                     "V1.0.0_2__seed_data.sql",
+                    "V1.0.0_3__expand_session_client_region.sql",
                     "R__log_data_change_capture.sql");
             for (ModuleMigrationDescriptor descriptor : productionRunner.descriptors()) {
                 ModuleMigrationSpec spec = specMap.get(descriptor.module());

@@ -70,11 +70,22 @@ class SysLoginSessionServiceTest {
     @ParameterizedTest
     @CsvSource({
         ",",
-        "1.1.1.1, Australia|Brisbane|AU",
+        "1.1.1.1, Australia|Queensland|Brisbane",
         "8.8.4.4, ''",
-        "127.0.0.1, Reserved|Reserved"
+        "127.0.0.1, Reserved|Reserved|Reserved"
     })
     void recordLoginKeepsCurrentIpAndReturnsThePreviousLogin(String previousIp, String previousRegion) {
+        verifyRecordedLogin(previousIp, previousRegion, Chars.EMPTY);
+    }
+
+    @Test
+    void recordLoginPreservesLongRegion() {
+        String region = "Argentina|Buenos Aires|Ciudad del Libertador General San Martín|"
+            + "INSTITUTO NACIONAL DE TECNOLOGIA INDUSTRIAL CENTROS DE INVESTIGACION";
+        verifyRecordedLogin(null, null, region);
+    }
+
+    private void verifyRecordedLogin(String previousIp, String previousRegion, String currentRegion) {
         SysLoginSessionRepository repository = mock(SysLoginSessionRepository.class);
         SysUserRepository users = mock(SysUserRepository.class);
         SysSettingValueService settingValueService = mock(SysSettingValueService.class);
@@ -90,10 +101,10 @@ class SysLoginSessionServiceTest {
         when(users.findById(7L)).thenReturn(user);
 
         IpRegionLookup ipRegionLookup = mock(IpRegionLookup.class);
-        when(ipRegionLookup.searchFormatted("8.8.8.8")).thenReturn(Chars.EMPTY);
-        when(ipRegionLookup.searchFormatted("1.1.1.1")).thenReturn("Australia|Brisbane|AU");
+        when(ipRegionLookup.searchFormatted("8.8.8.8")).thenReturn(currentRegion);
+        when(ipRegionLookup.searchFormatted("1.1.1.1")).thenReturn("Australia|Queensland|Brisbane");
         when(ipRegionLookup.searchFormatted("8.8.4.4")).thenReturn(Chars.EMPTY);
-        when(ipRegionLookup.searchFormatted("127.0.0.1")).thenReturn("Reserved|Reserved");
+        when(ipRegionLookup.searchFormatted("127.0.0.1")).thenReturn("Reserved|Reserved|Reserved");
 
         LoginLogRecorder loginLogRecorder = mock(LoginLogRecorder.class);
         try (MockedStatic<IpUtils> ip = org.mockito.Mockito.mockStatic(IpUtils.class)) {
@@ -132,7 +143,7 @@ class SysLoginSessionServiceTest {
             assertEquals(sessionContext.contextType().getCode(), saved.getContextType());
             assertEquals(LoginDevice.WEB.name(), saved.getLoginDevice());
             assertEquals("8.8.8.8", saved.getClientIp());
-            assertEquals(Chars.EMPTY, saved.getClientRegion());
+            assertEquals(currentRegion, saved.getClientRegion());
             assertEquals("Mozilla/5.0", saved.getUserAgent());
             assertEquals(LoginSessionStatus.ACTIVE.getCode(), saved.getStatus());
             assertNotNull(saved.getAccessTokenHash());

@@ -36,6 +36,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.mybatis.spring.SqlSessionTemplate;
+import org.springframework.core.io.ClassPathResource;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.DataSourceTransactionManager;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
@@ -45,6 +46,8 @@ import org.springframework.transaction.support.TransactionTemplate;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneOffset;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -121,12 +124,28 @@ class PostgresLogWriteTest {
         MybatisSqlSessionFactoryBean factoryBean = new MybatisSqlSessionFactoryBean();
         factoryBean.setDataSource(dataSource);
         factoryBean.setConfiguration(configuration);
+        factoryBean.setMapperLocations(new ClassPathResource("plugin-mapper/log/LogApiMapper.xml"));
         SqlSessionFactory factory = factoryBean.getObject();
         session = new SqlSessionTemplate(factory);
         transactionManager = new DataSourceTransactionManager(dataSource);
         storage = new PostgresLogStorage(session.getMapper(LogOperationMapper.class), null,
             session.getMapper(LogApiMapper.class), session.getMapper(LogExceptionMapper.class),
             session.getMapper(LogLoginMapper.class), transactionManager);
+    }
+
+    @Test
+    void dashboardCountsSystemFailuresAndKeepsAllExceptionLogs() {
+        LocalDate day = LocalDate.of(2026, 12, 23);
+        Instant recordedAt = day.atStartOfDay(ZoneOffset.UTC).toInstant();
+        for (LogExceptionType type : LogExceptionType.values()) {
+            ExceptionLogEventDTO event = (ExceptionLogEventDTO) event(LogType.EXCEPTION);
+            LogHeaderDTO header = event.header().toBuilder().recordedAt(recordedAt).occurredAt(recordedAt).build();
+            storage.writeAll(List.of(event.toBuilder().header(header).exceptionType(type).build()));
+        }
+
+        assertThat(storage.countPlatformActivityByDay(day, day, ZoneOffset.UTC).orElseThrow())
+            .containsExactly(LogDashboardDayDTO.builder().date(day).exceptionCount(3L).build());
+        assertThat(count(LogType.EXCEPTION)).isEqualTo(LogExceptionType.values().length);
     }
 
     @ParameterizedTest

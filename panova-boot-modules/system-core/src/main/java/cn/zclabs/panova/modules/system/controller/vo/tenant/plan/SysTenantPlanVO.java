@@ -14,7 +14,9 @@ package cn.zclabs.panova.modules.system.controller.vo.tenant.plan;
 import cn.zclabs.panova.common.core.BaseVO;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Getter;
+import lombok.NoArgsConstructor;
 import lombok.Setter;
+import lombok.experimental.SuperBuilder;
 import tools.jackson.databind.JsonNode;
 
 import java.io.Serial;
@@ -28,6 +30,8 @@ import java.util.List;
  */
 @Getter
 @Setter
+@SuperBuilder
+@NoArgsConstructor
 @Schema(title = "租户套餐", description = "套餐的菜单模板、默认配额、有效期和启用状态")
 public class SysTenantPlanVO extends BaseVO {
 

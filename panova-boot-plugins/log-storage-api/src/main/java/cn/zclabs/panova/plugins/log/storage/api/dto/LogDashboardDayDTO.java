@@ -16,11 +16,11 @@ import lombok.Builder;
 import java.time.LocalDate;
 
 /**
- * 平台工作台每天的接口和异常数，以及最后一天的登录统计
+ * 平台工作台每天的接口和系统异常数，以及最后一天的登录统计
  *
  * @param date              平台时区的日期
  * @param apiCount          接口数
- * @param exceptionCount    异常数
+ * @param exceptionCount    系统异常数
  * @param loginCount        登录总数，仅统计最后一天
  * @param loginFailureCount 失败或被拒的登录数，仅统计最后一天
  * @author payne.zhuang

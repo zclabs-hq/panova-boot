@@ -13,13 +13,14 @@ package cn.zclabs.panova.modules.system.application.assembler;
 
 import cn.zclabs.panova.infrastructure.scaffold.Assembler;
 import cn.zclabs.panova.infrastructure.scaffold.mapstruct.IgnoreAuditAndVersionFields;
+import cn.zclabs.panova.infrastructure.scaffold.mapstruct.IgnoreDeletedField;
 import cn.zclabs.panova.infrastructure.scaffold.mapstruct.IgnoreTenantField;
 import cn.zclabs.panova.infrastructure.scaffold.mapstruct.MapStructConfiguration;
 import cn.zclabs.panova.modules.system.controller.vo.user.org.SysUserOrgVO;
 import cn.zclabs.panova.modules.system.domain.entity.SysUserOrg;
 import cn.zclabs.panova.modules.system.infrastructure.persistence.dataobject.SysUserOrgDO;
+import org.mapstruct.Ignored;
 import org.mapstruct.Mapper;
-import org.mapstruct.Mapping;
 
 /**
  * 用户组织关联对象转换器（MapStruct）；读路径返回带组织名称的 VO，
@@ -40,7 +41,7 @@ public interface SysUserOrgAssembler extends Assembler<SysUserOrg, SysUserOrgVO,
      * @since 1.0.0 - 2026-02-15
      */
     @Override
-    @Mapping(target = "orgName", ignore = true)
+    @Ignored(targets = "orgName")
     SysUserOrgVO toVO(SysUserOrgDO dataObject);
 
     /**
@@ -52,8 +53,8 @@ public interface SysUserOrgAssembler extends Assembler<SysUserOrg, SysUserOrgVO,
      * @since 1.0.0 - 2026-02-15
      */
     @Override
-    @IgnoreTenantField
     @IgnoreAuditAndVersionFields
-    @Mapping(target = "deleted", ignore = true)
+    @IgnoreDeletedField
+    @IgnoreTenantField
     SysUserOrgDO toDO(SysUserOrg entity);
 }

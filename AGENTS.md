@@ -7,7 +7,7 @@
 ## 实现约定
 
 1. 业务模块参考 `sales-api` / `sales-core`。仅 `system`、`log` 为核心，其余可插拔。`*-core` 互不依赖，跨模块经 `*-api` 和 SPI / Registry，可选 `SysApprovalApi` 用 `ObjectProvider`。禁止依赖 `com.xxl..`。
-2. 1.0 正式发布前直接改 `V1.0.0_1` / `V1.0.0_2`，用新建空库验证。发布后只加增量迁移，不改已执行的 `V*.sql`。菜单、内置套餐、编号规则等系统数据只写 Flyway 种子，可选模块放 `src/main/resources/db/module-migration/<module>/`。用 `WHERE NOT EXISTS` 保证幂等，主键按 `V1.0.0_2__seed_data.sql` 文件头分配雪花号段。
+2. 已发布（含预发布）或已执行的 SQL 脚本不得修改。后续数据库变更一律新增版本号更高的 Flyway 迁移脚本。菜单、内置套餐、编号规则等系统数据只写 Flyway 种子，可选模块放 `src/main/resources/db/module-migration/<module>/`。用 `WHERE NOT EXISTS` 保证幂等，主键按 `V1.0.0_2__seed_data.sql` 文件头分配雪花号段。
 3. 每张表对应一个带模块前缀的 Application Service，不建纯转发层。同模块只读走 Repository，校验和写入走 Service。能用 SQL 筛选的条件放在 `RepositoryImpl`。
 4. 编辑、删除和状态流转禁止使用 `SELECT FOR UPDATE`。在 `DataScopeContextHolder.callWithWriteRules(...)` 内按 WRITE 范围查询后，用 `VersionChecks` 校验必传的非负整数 `version`（`0` 合法）并执行条件更新；冲突统一返回 `ResultCode.CONCURRENT_UPDATE`（`40008`）。完整实体用 `update(entity)` 触发审计和 `@Version`；仅当所有实体更新都传全字段时用 `FieldStrategy.ALWAYS`。不读实体的条件更新用 `UpdateConditions`，限制来源状态并执行 `version = version + 1`。跨记录或无共同主行的不变量，在最外层局部声明 `@Transactional(isolation = Isolation.SERIALIZABLE, rollbackFor = Exception.class)`。
 5. 异步切线程前提取快照，系统任务用 `BackgroundIdentity.runAsPlatform` / `runInWorkspace`。`AfterCommitAction` 回调不读写库，需入库时另开 `REQUIRES_NEW` 事务并设 `rollbackFor = Exception.class`。Redis 键用 `panova:{module}:{purpose}[:{id}]`，PII 先哈希。在 `RedisScripts` 注明 Lua 的 `KEYS`、`ARGV` 和返回顺序。

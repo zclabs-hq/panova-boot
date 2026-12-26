@@ -19,8 +19,8 @@ import cn.zclabs.panova.modules.system.controller.vo.org.SysOrgTreeVO;
 import cn.zclabs.panova.modules.system.controller.vo.org.SysOrgVO;
 import cn.zclabs.panova.modules.system.domain.entity.SysOrg;
 import cn.zclabs.panova.modules.system.infrastructure.persistence.dataobject.SysOrgDO;
+import org.mapstruct.Ignored;
 import org.mapstruct.Mapper;
-import org.mapstruct.Mapping;
 
 /**
  * 组织对象转换器（MapStruct）
@@ -75,7 +75,7 @@ public interface SysOrgAssembler
      * @author payne.zhuang
      * @since 1.0.0 - 2026-02-15
      */
-    @Mapping(target = "children", ignore = true)
+    @Ignored(targets = "children")
     SysOrgTreeVO toTreeVO(SysOrgDO dataObject);
 
     /**

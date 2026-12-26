@@ -120,7 +120,7 @@ public class SysAuthTokenVO implements Serializable {
         @Schema(title = "登录时间", example = "2026-11-18T10:42:00Z") Instant loginTime,
         @Schema(title = "登录 IP", example = "1.1.1.1") String loginIp,
         @JsonInclude(JsonInclude.Include.NON_EMPTY)
-        @Schema(title = "IP 归属地", example = "Australia|Brisbane|AU") String loginRegion
+        @Schema(title = "IP 归属地", example = "Australia|Queensland|Brisbane") String loginRegion
     ) implements Serializable {
 
         @Serial

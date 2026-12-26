@@ -29,10 +29,10 @@ import java.util.List;
  * @param todayLoginCount          今日登录请求总数
  * @param todayLoginFailureCount   今日登录失败与被拒绝总数
  * @param todayApiCount            今日接口请求总数
- * @param todayExceptionCount      今日异常总数
+ * @param todayExceptionCount      今日系统异常数
  * @param tenantGrowthTrend        近 30 天每日新增租户趋势
  * @param planDistributions        各套餐租户分布占比
- * @param recentApiTrend           近 7 天接口与异常趋势
+ * @param recentApiTrend           近 7 天接口与系统异常趋势
  * @author payne.zhuang
  * @since 1.0.0 - 2026-12-06
  */
@@ -47,10 +47,10 @@ public record SysPlatformDashboardVO(
     @Schema(title = "今日登录次数") long todayLoginCount,
     @Schema(title = "今日登录失败次数") long todayLoginFailureCount,
     @Schema(title = "今日接口请求总数") long todayApiCount,
-    @Schema(title = "今日异常数") long todayExceptionCount,
+    @Schema(title = "今日系统异常数") long todayExceptionCount,
     @Schema(title = "近 30 天新增租户趋势") List<DailyCount> tenantGrowthTrend,
     @Schema(title = "套餐租户占比") List<PlanDistribution> planDistributions,
-    @Schema(title = "近 7 天接口与异常趋势") List<ApiTrendPoint> recentApiTrend) implements Serializable {
+    @Schema(title = "近 7 天接口与系统异常趋势") List<ApiTrendPoint> recentApiTrend) implements Serializable {
 
     @Serial
     private static final long serialVersionUID = 5109283746152938471L;
@@ -94,20 +94,20 @@ public record SysPlatformDashboardVO(
     }
 
     /**
-     * 每日接口请求数与异常数
+     * 每日接口请求数与系统异常数
      *
      * @param date           日期文本（yyyy-MM-dd）
      * @param apiCount       当日接口请求数
-     * @param exceptionCount 当日异常数
+     * @param exceptionCount 当日系统异常数
      * @author payne.zhuang
      * @since 1.0.0 - 2026-12-06
      */
     @Builder
-    @Schema(name = "SysPlatformDashboardVO.ApiTrendPoint", title = "接口与异常趋势点位", description = "单日接口请求量与异常量。")
+    @Schema(name = "SysPlatformDashboardVO.ApiTrendPoint", title = "接口与系统异常趋势点位", description = "单日接口请求量与系统异常量。")
     public record ApiTrendPoint(
         @Schema(title = "日期") String date,
         @Schema(title = "接口请求数") long apiCount,
-        @Schema(title = "异常数") long exceptionCount) implements Serializable {
+        @Schema(title = "系统异常数") long exceptionCount) implements Serializable {
 
         @Serial
         private static final long serialVersionUID = -1928374650918273645L;

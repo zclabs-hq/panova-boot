@@ -19,8 +19,8 @@ import cn.zclabs.panova.modules.system.application.dto.dict.item.SysDictItemUpda
 import cn.zclabs.panova.modules.system.controller.vo.dict.item.SysDictItemVO;
 import cn.zclabs.panova.modules.system.domain.entity.SysDictItem;
 import cn.zclabs.panova.modules.system.infrastructure.persistence.dataobject.SysDictItemDO;
+import org.mapstruct.Ignored;
 import org.mapstruct.Mapper;
-import org.mapstruct.Mapping;
 
 import java.util.List;
 
@@ -44,7 +44,7 @@ public interface SysDictItemAssembler extends Assembler<SysDictItem, SysDictItem
      */
     @IgnoreIdField
     @IgnoreAuditAndVersionFields
-    @Mapping(target = "dictCode", ignore = true)
+    @Ignored(targets = "dictCode")
     @Override
     SysDictItem toCreateEntity(SysDictItemCreateDTO dto);
 
@@ -57,9 +57,7 @@ public interface SysDictItemAssembler extends Assembler<SysDictItem, SysDictItem
      * @since 1.0.0 - 2026-01-31
      */
     @IgnoreAuditFields
-    @Mapping(target = "dictId", ignore = true)
-    @Mapping(target = "dictCode", ignore = true)
-    @Mapping(target = "builtin", ignore = true)
+    @Ignored(targets = {"dictId", "dictCode", "builtin"})
     @Override
     SysDictItem toUpdateEntity(SysDictItemUpdateDTO dto);
 
@@ -71,7 +69,7 @@ public interface SysDictItemAssembler extends Assembler<SysDictItem, SysDictItem
      * @author payne.zhuang
      * @since 1.0.0 - 2026-01-31
      */
-    @Mapping(target = "tenantId", ignore = true)
+    @IgnoreTenantField
     SysDictItemVO toVO(SysDictItem entity);
 
     /**

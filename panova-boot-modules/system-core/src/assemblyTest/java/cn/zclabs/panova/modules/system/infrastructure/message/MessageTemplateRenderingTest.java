@@ -27,6 +27,7 @@ import cn.zclabs.panova.modules.system.domain.policy.MessageContentPolicy;
 import cn.zclabs.panova.modules.system.domain.valueobject.MessageSceneChannel;
 import cn.zclabs.panova.modules.system.domain.valueobject.MessageTemplateContent;
 import cn.zclabs.panova.modules.system.domain.valueobject.MessageTemplateText;
+import cn.zclabs.panova.modules.system.infrastructure.message.scene.SysAuthMessageSceneProvider;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -303,6 +304,15 @@ class MessageTemplateRenderingTest {
             Locale.SIMPLIFIED_CHINESE, SHANGHAI);
 
         assertEquals("{{code}}", renderer.renderText("{{orderNo}}", context));
+    }
+
+    @Test
+    void unusualLoginAlertPreserves256CharacterRegion() {
+        String region = "长".repeat(256);
+        MessageRenderContext context = new MessageRenderContext(SysAuthMessageSceneProvider.LOGIN_UNUSUAL,
+            Map.of("clientRegion", region), Locale.SIMPLIFIED_CHINESE, SHANGHAI);
+
+        assertEquals(region, renderer.renderText("{{clientRegion}}", context));
     }
 
     @Test

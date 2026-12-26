@@ -17,7 +17,9 @@ import cn.zclabs.panova.common.enums.ResultCode;
 import cn.zclabs.panova.common.exception.BizException;
 import cn.zclabs.panova.modules.system.domain.enums.UserAccount;
 import lombok.Getter;
+import lombok.NoArgsConstructor;
 import lombok.Setter;
+import lombok.experimental.SuperBuilder;
 import org.apache.commons.lang3.ObjectUtils;
 
 import java.io.Serial;
@@ -32,6 +34,8 @@ import java.util.Objects;
  */
 @Getter
 @Setter
+@SuperBuilder
+@NoArgsConstructor
 public class SysUser extends BaseEntity {
 
     @Serial

@@ -18,8 +18,8 @@ import cn.zclabs.panova.modules.system.application.dto.dict.SysDictUpdateDTO;
 import cn.zclabs.panova.modules.system.controller.vo.dict.SysDictVO;
 import cn.zclabs.panova.modules.system.domain.entity.SysDict;
 import cn.zclabs.panova.modules.system.infrastructure.persistence.dataobject.SysDictDO;
+import org.mapstruct.Ignored;
 import org.mapstruct.Mapper;
-import org.mapstruct.Mapping;
 
 /**
  * 字典对象转换器（MapStruct）
@@ -55,8 +55,7 @@ public interface SysDictAssembler
      */
     @IgnoreAuditFields
     @IgnoreTenantField
-    @Mapping(target = "code", ignore = true)
-    @Mapping(target = "builtin", ignore = true)
+    @Ignored(targets = {"code", "builtin"})
     @Override
     SysDict toUpdateEntity(SysDictUpdateDTO dto);
 

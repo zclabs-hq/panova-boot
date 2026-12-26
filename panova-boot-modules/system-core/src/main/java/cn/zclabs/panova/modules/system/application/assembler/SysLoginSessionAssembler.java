@@ -22,6 +22,7 @@ import cn.zclabs.panova.modules.system.controller.vo.user.SysUserVO;
 import cn.zclabs.panova.modules.system.domain.entity.SysLoginSession;
 import cn.zclabs.panova.modules.system.infrastructure.persistence.dataobject.SysLoginSessionDO;
 import org.mapstruct.BeanMapping;
+import org.mapstruct.Ignored;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 import org.mapstruct.MappingTarget;
@@ -44,10 +45,7 @@ public interface SysLoginSessionAssembler extends Assembler<SysLoginSession, Sys
      * @since 1.0.0 - 2026-03-22
      */
     @Override
-    @Mapping(target = "account", ignore = true)
-    @Mapping(target = "realName", ignore = true)
-    @Mapping(target = "nickname", ignore = true)
-    @Mapping(target = "current", ignore = true)
+    @Ignored(targets = {"account", "realName", "nickname", "current"})
     SysLoginSessionVO toVO(SysLoginSessionDO dataObject);
 
     /**
@@ -59,9 +57,9 @@ public interface SysLoginSessionAssembler extends Assembler<SysLoginSession, Sys
      * @since 1.0.0 - 2026-03-22
      */
     @BeanMapping(ignoreByDefault = true)
-    @Mapping(target = "account", source = "account")
-    @Mapping(target = "realName", source = "realName")
-    @Mapping(target = "nickname", source = "nickname")
+    @Mapping(target = "account")
+    @Mapping(target = "realName")
+    @Mapping(target = "nickname")
     void fillOwner(SysUserVO owner, @MappingTarget SysLoginSessionVO session);
 
     /**
@@ -87,6 +85,6 @@ public interface SysLoginSessionAssembler extends Assembler<SysLoginSession, Sys
      * @since 1.0.0 - 2026-03-22
      */
     @Mapping(target = "sessionId", source = "id")
-    @Mapping(target = "account", ignore = true)
+    @Ignored(targets = "account")
     LoginLogRecorder.Session toLogSession(SysLoginSession entity);
 }

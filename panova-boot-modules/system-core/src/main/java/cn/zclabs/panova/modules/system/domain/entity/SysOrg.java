@@ -16,7 +16,9 @@ import cn.zclabs.panova.common.enums.CommonStatus;
 import cn.zclabs.panova.common.tree.FlatTreeBuilder;
 import cn.zclabs.panova.common.tree.MaterializedPathChange;
 import lombok.Getter;
+import lombok.NoArgsConstructor;
 import lombok.Setter;
+import lombok.experimental.SuperBuilder;
 
 import java.io.Serial;
 import java.time.LocalDate;
@@ -29,6 +31,8 @@ import java.time.LocalDate;
  */
 @Getter
 @Setter
+@SuperBuilder
+@NoArgsConstructor
 public class SysOrg extends BaseEntity implements MaterializedPathChange.Node {
 
     @Serial

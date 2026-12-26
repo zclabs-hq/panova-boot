@@ -36,6 +36,7 @@ import cn.zclabs.panova.modules.system.api.enums.MessagePriority;
 import cn.zclabs.panova.modules.system.application.assembler.SysAnnouncementAssembler;
 import cn.zclabs.panova.modules.system.application.assembler.SysAnnouncementAssemblerImpl;
 import cn.zclabs.panova.modules.system.domain.entity.SysAnnouncement;
+import cn.zclabs.panova.modules.system.domain.entity.SysMessage;
 import cn.zclabs.panova.modules.system.domain.valueobject.MessageReceiverRule;
 import cn.zclabs.panova.modules.system.infrastructure.persistence.dataobject.SysAnnouncementDO;
 import cn.zclabs.panova.modules.system.infrastructure.persistence.mapper.SysAnnouncementMapper;
@@ -122,6 +123,20 @@ class SysAnnouncementRepositoryImplTest {
         when(mapper.updateById(dataObject)).thenReturn(1);
 
         assertTrue(repository.update(announcement));
+    }
+
+    @Test
+    void mappingPublishErrorAppliesTheSameLengthLimitAsTheSetter() {
+        String error = "x".repeat(SysMessage.ERROR_MAX + 1);
+        SysAnnouncementDO row = new SysAnnouncementDO();
+        row.setPublishError(error);
+        SysAnnouncement announcement = new SysAnnouncement();
+        announcement.setPublishError(error);
+
+        SysAnnouncement mapped = new SysAnnouncementAssemblerImpl().toEntity(row);
+
+        assertEquals(SysMessage.ERROR_MAX, mapped.getPublishError().length());
+        assertEquals(announcement.getPublishError(), mapped.getPublishError());
     }
 
     @Test
