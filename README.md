@@ -4,7 +4,7 @@
   <p>企业级中后台后端核心，内置运维控制面与业务工作空间双空间隔离（适配单企业自用与多租户 SaaS）、细粒度权限、审计日志与可插拔扩展架构。</p>
   <p><strong>简体中文</strong> | <a href="README.en.md">English</a></p>
   <p>
-    <img src="https://img.shields.io/badge/Version-1.0.0--alpha.1-2563EB?style=flat" alt="Version 1.0.0-alpha.1" />
+    <img src="https://img.shields.io/badge/Version-1.0.0--alpha.2-2563EB?style=flat" alt="Version 1.0.0-alpha.2" />
     <img src="https://img.shields.io/badge/Java-25-ED8B00?style=flat&logo=openjdk&logoColor=white" alt="Java 25" />
     <img src="https://img.shields.io/badge/Spring_Boot-4.2-6DB33F?style=flat&logo=springboot&logoColor=white" alt="Spring Boot 4.2" />
     <img src="https://img.shields.io/badge/PostgreSQL-18%2B-4169E1?style=flat&logo=postgresql&logoColor=white" alt="PostgreSQL 18+" />

@@ -4,7 +4,7 @@
   <p>Enterprise backend core with dual-workspace isolation for both single-company systems and multi-tenant SaaS, built on Java 25, Spring Boot 4.2, PostgreSQL 18+, and Redis.</p>
   <p><a href="README.md">简体中文</a> | <strong>English</strong></p>
   <p>
-    <img src="https://img.shields.io/badge/Version-1.0.0--alpha.1-2563EB?style=flat" alt="Version 1.0.0-alpha.1" />
+    <img src="https://img.shields.io/badge/Version-1.0.0--alpha.2-2563EB?style=flat" alt="Version 1.0.0-alpha.2" />
     <img src="https://img.shields.io/badge/Java-25-ED8B00?style=flat&logo=openjdk&logoColor=white" alt="Java 25" />
     <img src="https://img.shields.io/badge/Spring_Boot-4.2-6DB33F?style=flat&logo=springboot&logoColor=white" alt="Spring Boot 4.2" />
     <img src="https://img.shields.io/badge/PostgreSQL-18%2B-4169E1?style=flat&logo=postgresql&logoColor=white" alt="PostgreSQL 18+" />

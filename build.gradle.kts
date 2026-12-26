@@ -15,7 +15,7 @@ plugins {
 }
 
 group = "cn.zclabs.panova"
-version = "1.0.0-alpha.1"
+version = "1.0.0-alpha.2"
 
 tasks.withType<com.github.benmanes.gradle.versions.updates.DependencyUpdatesTask> {
     rejectVersionIf {
